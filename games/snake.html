@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>贪吃蛇</title>
+  <title>贪吃蛇 360°</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
@@ -17,7 +17,7 @@
       max-width: 430px; height: 100dvh; margin: 0 auto;
       display: flex; flex-direction: column; justify-content: space-between;
       padding: max(10px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
-      gap: 8px;
+      gap: 7px;
     }
     .topbar { display: flex; align-items: center; justify-content: space-between; }
     .btn {
@@ -25,54 +25,64 @@
       color: #fff; border-radius: 12px; padding: 7px 12px; font-size: 13px; font-weight: 600;
       cursor: pointer;
     }
-    .title { font-size: 16px; font-weight: 800; color: #67e8f9; letter-spacing: 0.05em; }
+    .title { font-size: 16px; font-weight: 800; color: #67e8f9; letter-spacing: 0.04em; }
     .hud { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .stat {
       background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 13px; padding: 6px 12px; display: flex; align-items: baseline; justify-content: space-between;
+      border-radius: 12px; padding: 5px 12px; display: flex; align-items: baseline; justify-content: space-between;
     }
     .stat span { font-size: 11px; color: #94a3b8; }
-    .stat strong { font-size: 18px; color: #a7f3d0; font-variant-numeric: tabular-nums; }
+    .stat strong { font-size: 17px; color: #a7f3d0; font-variant-numeric: tabular-nums; }
+
+    /* 速度滑杆 */
+    .speed-bar {
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px; padding: 5px 12px; font-size: 12px; color: #cbd5e1;
+    }
+    .speed-bar input[type="range"] {
+      flex: 1; accent-color: #22d3ee; height: 5px; cursor: pointer; touch-action: pan-x;
+    }
+    .speed-val {
+      min-width: 36px; text-align: right; font-weight: 700; color: #67e8f9;
+      font-variant-numeric: tabular-nums;
+    }
+
     .stage {
       flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
       position: relative;
     }
     #canvas {
-      border-radius: 18px; background: rgba(8, 15, 32, 0.9);
-      border: 1.5px solid rgba(103, 232, 249, 0.3);
+      border-radius: 18px; background: rgba(8, 15, 32, 0.92);
+      border: 1.5px solid rgba(103, 232, 249, 0.34);
       box-shadow: 0 14px 36px rgba(0,0,0,0.45);
       display: block;
     }
-    /* 居中单拇指摇杆圆盘 */
+
     .joy-wrap {
-      display: flex; flex-direction: column; align-items: center; gap: 5px;
-      padding: 2px 0;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      padding-top: 2px;
     }
     .joy-base {
       position: relative;
-      width: 134px; height: 134px;
+      width: 130px; height: 130px;
       border-radius: 50%;
-      background: radial-gradient(circle at 50% 50%, rgba(103, 232, 249, 0.08) 0%, rgba(103, 232, 249, 0.18) 100%);
-      border: 2px solid rgba(103, 232, 249, 0.38);
+      background: radial-gradient(circle at 50% 50%, rgba(103, 232, 249, 0.06) 0%, rgba(103, 232, 249, 0.16) 100%);
+      border: 2px solid rgba(103, 232, 249, 0.40);
       box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.42), 0 8px 20px rgba(0, 0, 0, 0.25);
       touch-action: none;
     }
-    .joy-arrow {
-      position: absolute; font-size: 12px; color: rgba(255,255,255,0.34);
-      font-weight: 700; pointer-events: none; transition: color 0.1s ease;
+    .joy-ring {
+      position: absolute; inset: 16px; border-radius: 50%;
+      border: 1px dashed rgba(103, 232, 249, 0.28); pointer-events: none;
     }
-    .joy-arrow.active { color: #67e8f9; }
-    .joy-up    { top: 7px; left: 50%; transform: translateX(-50%); }
-    .joy-down  { bottom: 7px; left: 50%; transform: translateX(-50%); }
-    .joy-left  { left: 9px; top: 50%; transform: translateY(-50%); }
-    .joy-right { right: 9px; top: 50%; transform: translateY(-50%); }
     .joy-knob {
       position: absolute; left: 50%; top: 50%;
-      width: 54px; height: 54px;
-      margin-left: -27px; margin-top: -27px;
+      width: 52px; height: 52px;
+      margin-left: -26px; margin-top: -26px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #a5f3fc, #06b6d4);
-      border: 2px solid rgba(255,255,255,0.8);
+      border: 2px solid rgba(255,255,255,0.82);
       box-shadow: 0 6px 18px rgba(6, 182, 212, 0.45);
       pointer-events: none;
       transition: transform 0.08s ease-out;
@@ -99,7 +109,7 @@
   <div class="wrap">
     <div class="topbar">
       <button class="btn" id="backBtn" type="button">‹ 返回</button>
-      <div class="title">霓虹贪吃蛇</div>
+      <div class="title">贪吃蛇 360°</div>
       <button class="btn" id="resetBtn" type="button">重来</button>
     </div>
 
@@ -108,31 +118,33 @@
       <div class="stat"><span>最高分</span><strong id="bestEl">0</strong></div>
     </div>
 
+    <div class="speed-bar">
+      <span>移动速度</span>
+      <input id="speedSlider" type="range" min="0.5" max="2.0" step="0.1" value="1.0" />
+      <span class="speed-val" id="speedVal">1.0×</span>
+    </div>
+
     <div class="stage" id="stage">
       <canvas id="canvas"></canvas>
       <div class="overlay" id="overlay">
-        <h2 id="ovTitle">霓虹贪吃蛇</h2>
-        <p id="ovSub">单拇指推动下方圆盘控制方向，轻松吃果子~</p>
+        <h2 id="ovTitle">贪吃蛇 360°</h2>
+        <p id="ovSub">360° 丝滑游走吃光球，随时可用上方滑杆调速~</p>
         <button class="play-btn" id="ovBtn" type="button">开始游戏</button>
       </div>
     </div>
 
     <div class="joy-wrap">
       <div class="joy-base" id="joyBase">
-        <span class="joy-arrow joy-up" id="ar0">▲</span>
-        <span class="joy-arrow joy-right" id="ar1">▶</span>
-        <span class="joy-arrow joy-down" id="ar2">▼</span>
-        <span class="joy-arrow joy-left" id="ar3">◀</span>
+        <div class="joy-ring"></div>
         <div class="joy-knob" id="joyKnob"></div>
       </div>
-      <div class="joy-tip">单拇指推动圆盘或滑动棋盘转向</div>
+      <div class="joy-tip">单拇指 360° 推盘丝滑转向</div>
     </div>
   </div>
 
   <script>
     (function () {
-      const GRID = 18;
-      const DIRS = [[0,-1],[1,0],[0,1],[-1,0]];
+      const FOOD_COLORS = ["#fb7185", "#fb923c", "#a78bfa", "#f472b6", "#38bdf8"];
       const canvas = document.getElementById("canvas");
       const ctx = canvas.getContext("2d");
       const stage = document.getElementById("stage");
@@ -142,189 +154,291 @@
       const ovTitle = document.getElementById("ovTitle");
       const ovSub = document.getElementById("ovSub");
       const ovBtn = document.getElementById("ovBtn");
+      const speedSlider = document.getElementById("speedSlider");
+      const speedVal = document.getElementById("speedVal");
 
-      let cell = 18;
-      let snake = [];
-      let dir = 1;
-      let nextDir = 1;
-      let food = { x: 10, y: 10, gold: false };
+      let speedMul = parseFloat(localStorage.getItem("care_snake_speed") || "1.0");
+      if (isNaN(speedMul) || speedMul < 0.5 || speedMul > 2.0) speedMul = 1.0;
+      speedSlider.value = speedMul.toFixed(1);
+      speedVal.textContent = speedMul.toFixed(1) + "×";
+      speedSlider.addEventListener("input", () => {
+        speedMul = parseFloat(speedSlider.value);
+        speedVal.textContent = speedMul.toFixed(1) + "×";
+        localStorage.setItem("care_snake_speed", speedMul.toFixed(1));
+      });
+
+      let W = 320, H = 320;
+      const HEAD_R = 9.5;
+      const SEG_SPACING = 9.5;
+      let head = { x: 160, y: 160 };
+      let angle = 0;
+      let targetAngle = null;
+      let path = []; // 高密度轨迹点 {x, y}
+      let segCount = 10;
+      let foods = [];
+      let sparks = [];
       let score = 0;
       let best = parseInt(localStorage.getItem("care_snake_best") || "0", 10) || 0;
       let running = false;
-      let timer = null;
+      let keys = new Set();
       bestEl.textContent = best;
 
       function resize() {
-        const s = Math.min(stage.clientWidth - 4, stage.clientHeight - 4);
-        cell = Math.max(12, Math.floor(s / GRID));
-        const px = cell * GRID;
+        W = Math.max(240, Math.floor(stage.clientWidth - 4));
+        H = Math.max(240, Math.floor(stage.clientHeight - 4));
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = px * dpr;
-        canvas.height = px * dpr;
-        canvas.style.width = px + "px";
-        canvas.style.height = px + "px";
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        canvas.style.width = W + "px";
+        canvas.style.height = H + "px";
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        draw();
       }
 
-      function placeFood() {
-        const occupied = new Set(snake.map(p => p.x + "," + p.y));
-        const free = [];
-        for (let y = 0; y < GRID; y++) {
-          for (let x = 0; x < GRID; x++) {
-            if (!occupied.has(x + "," + y)) free.push({ x, y });
-          }
+      function normalizeAngleDiff(diff) {
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        return diff;
+      }
+
+      function spawnOneFood() {
+        const margin = 22;
+        for (let tries = 0; tries < 25; tries++) {
+          const x = margin + Math.random() * (W - margin * 2);
+          const y = margin + Math.random() * (H - margin * 2);
+          if (Math.hypot(x - head.x, y - head.y) < 38) continue;
+          const gold = Math.random() < 0.16;
+          foods.push({
+            x, y,
+            r: gold ? 8.5 : 6.5,
+            gold,
+            color: gold ? "#facc15" : FOOD_COLORS[Math.floor(Math.random() * FOOD_COLORS.length)],
+            phase: Math.random() * Math.PI * 2
+          });
+          return;
         }
-        if (!free.length) return;
-        const pick = free[Math.floor(Math.random() * free.length)];
-        food = { x: pick.x, y: pick.y, gold: Math.random() < 0.18 };
       }
 
-      function setDir(d) {
-        if (d < 0) return;
-        if ((d + 2) % 4 !== dir) nextDir = d;
+      function getSegments() {
+        const segs = [{ x: head.x, y: head.y }];
+        let distAcc = 0;
+        let nextTarget = SEG_SPACING;
+        for (let i = 1; i < path.length && segs.length < segCount; i++) {
+          const prev = path[i - 1], curr = path[i];
+          const segLen = Math.hypot(curr.x - prev.x, curr.y - prev.y);
+          if (segLen < 0.001) continue;
+          while (distAcc + segLen >= nextTarget && segs.length < segCount) {
+            const t = (nextTarget - distAcc) / segLen;
+            segs.push({
+              x: prev.x + (curr.x - prev.x) * t,
+              y: prev.y + (curr.y - prev.y) * t
+            });
+            nextTarget += SEG_SPACING;
+          }
+          distAcc += segLen;
+        }
+        return segs;
       }
 
-      function schedule() {
-        clearTimeout(timer);
+      function update() {
         if (!running) return;
-        // 放慢节奏：初始 260ms/格，每 30 分温和加快 8ms，最快 140ms/格
-        const speed = Math.max(140, 260 - Math.floor(score / 30) * 8);
-        timer = setTimeout(tick, speed);
-      }
 
-      function tick() {
-        if (!running) return;
-        dir = nextDir;
-        const head = { x: snake[0].x + DIRS[dir][0], y: snake[0].y + DIRS[dir][1] };
+        // 键盘支持 8 向
+        let kx = 0, ky = 0;
+        if (keys.has("ArrowLeft") || keys.has("a")) kx -= 1;
+        if (keys.has("ArrowRight") || keys.has("d")) kx += 1;
+        if (keys.has("ArrowUp") || keys.has("w")) ky -= 1;
+        if (keys.has("ArrowDown") || keys.has("s")) ky += 1;
+        if (kx !== 0 || ky !== 0) targetAngle = Math.atan2(ky, kx);
 
-        if (head.x < 0 || head.y < 0 || head.x >= GRID || head.y >= GRID
-            || snake.some((seg, idx) => idx < snake.length - 1 && seg.x === head.x && seg.y === head.y)) {
-          running = false;
-          ovTitle.textContent = "撞到啦 🐍";
-          ovSub.textContent = "本局得分：" + score + "（最高：" + best + "）";
-          ovBtn.textContent = "再来一局";
-          overlay.classList.add("show");
+        // 平滑 360° 转向（防瞬间折返撞死自己）
+        if (targetAngle !== null) {
+          const diff = normalizeAngleDiff(targetAngle - angle);
+          const maxTurn = 0.125 + speedMul * 0.03;
+          if (Math.abs(diff) <= maxTurn) angle = targetAngle;
+          else angle += Math.sign(diff) * maxTurn;
+        }
+
+        const speed = 1.95 * speedMul;
+        head.x += Math.cos(angle) * speed;
+        head.y += Math.sin(angle) * speed;
+        path.unshift({ x: head.x, y: head.y });
+
+        // 限制轨迹数组长度，避免内存增长
+        const maxPathPts = Math.ceil((segCount * SEG_SPACING) / Math.max(0.8, speed)) + 60;
+        if (path.length > maxPathPts) path.length = maxPathPts;
+
+        // 撞墙检测
+        if (head.x - HEAD_R < 2 || head.x + HEAD_R > W - 2 || head.y - HEAD_R < 2 || head.y + HEAD_R > H - 2) {
+          endGame("撞到边界啦 🐍");
           return;
         }
 
-        snake.unshift(head);
-        if (head.x === food.x && head.y === food.y) {
-          score += food.gold ? 30 : 10;
-          if (score > best) {
-            best = score;
-            localStorage.setItem("care_snake_best", String(best));
+        // 吃食物检测
+        for (let i = foods.length - 1; i >= 0; i--) {
+          const f = foods[i];
+          if (Math.hypot(head.x - f.x, head.y - f.y) < HEAD_R + f.r + 3) {
+            score += f.gold ? 30 : 10;
+            segCount += f.gold ? 3 : 1;
+            if (score > best) {
+              best = score;
+              localStorage.setItem("care_snake_best", String(best));
+            }
+            scoreEl.textContent = score;
+            bestEl.textContent = best;
+            for (let k = 0; k < 8; k++) {
+              const a = Math.random() * Math.PI * 2;
+              sparks.push({ x: f.x, y: f.y, vx: Math.cos(a) * 2.2, vy: Math.sin(a) * 2.2, color: f.color, life: 1 });
+            }
+            foods.splice(i, 1);
+            spawnOneFood();
           }
-          scoreEl.textContent = score;
-          bestEl.textContent = best;
-          placeFood();
-        } else {
-          snake.pop();
         }
-        draw();
-        schedule();
+
+        // 自身碰撞检测（跳过颈部前 7 节，正常急转不误判）
+        const segs = getSegments();
+        for (let i = 7; i < segs.length; i++) {
+          if (Math.hypot(head.x - segs[i].x, head.y - segs[i].y) < HEAD_R * 1.25) {
+            endGame("咬到自己啦 🐍");
+            return;
+          }
+        }
       }
 
-      function draw() {
-        const px = cell * GRID;
-        ctx.clearRect(0, 0, px, px);
+      function endGame(title) {
+        running = false;
+        ovTitle.textContent = title;
+        ovSub.textContent = "本局得分：" + score + "（最高：" + best + "）";
+        ovBtn.textContent = "再来一局";
+        overlay.classList.add("show");
+      }
 
-        ctx.strokeStyle = "rgba(255,255,255,0.04)";
+      function render() {
+        ctx.clearRect(0, 0, W, H);
+
+        // 细腻星空网格
+        ctx.strokeStyle = "rgba(255,255,255,0.035)";
         ctx.lineWidth = 1;
-        for (let i = 1; i < GRID; i++) {
-          ctx.beginPath(); ctx.moveTo(i * cell, 0); ctx.lineTo(i * cell, px); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(0, i * cell); ctx.lineTo(px, i * cell); ctx.stroke();
+        for (let x = 24; x < W; x += 24) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+        }
+        for (let y = 24; y < H; y += 24) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
         }
 
-        const fx = food.x * cell + cell / 2;
-        const fy = food.y * cell + cell / 2;
-        ctx.save();
-        ctx.shadowBlur = 12;
-        ctx.shadowColor = food.gold ? "#fde047" : "#fb7185";
-        ctx.fillStyle = food.gold ? "#facc15" : "#fb7185";
-        ctx.beginPath();
-        ctx.arc(fx, fy, cell * 0.36, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        for (let i = snake.length - 1; i >= 0; i--) {
-          const s = snake[i];
-          const ratio = 1 - (i / Math.max(1, snake.length)) * 0.45;
-          ctx.fillStyle = i === 0 ? "#67e8f9" : "rgba(52, 211, 153, " + ratio.toFixed(2) + ")";
-          const pad = i === 0 ? 1 : 2;
-          const r = cell * 0.28;
-          const rx = s.x * cell + pad, ry = s.y * cell + pad, rw = cell - pad * 2;
+        // 食物光球
+        const now = performance.now() / 360;
+        for (const f of foods) {
+          const pulse = 1 + Math.sin(now + f.phase) * 0.14;
+          ctx.save();
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = f.color;
+          ctx.fillStyle = f.color;
           ctx.beginPath();
-          ctx.moveTo(rx + r, ry);
-          ctx.arcTo(rx + rw, ry, rx + rw, ry + rw, r);
-          ctx.arcTo(rx + rw, ry + rw, rx, ry + rw, r);
-          ctx.arcTo(rx, ry + rw, rx, ry, r);
-          ctx.arcTo(rx, ry, rx + rw, ry, r);
-          ctx.closePath();
+          ctx.arc(f.x, f.y, f.r * pulse, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,0.55)";
+          ctx.beginPath();
+          ctx.arc(f.x - f.r * 0.28, f.y - f.r * 0.28, f.r * 0.26, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 蛇身（从尾到头画）
+        const segs = getSegments();
+        for (let i = segs.length - 1; i >= 0; i--) {
+          const s = segs[i];
+          const t = i / Math.max(1, segs.length);
+          const r = i === 0 ? HEAD_R : Math.max(5.5, HEAD_R * (0.94 - t * 0.30));
+          ctx.fillStyle = i === 0
+            ? "#67e8f9"
+            : "hsl(" + Math.round(168 + t * 28) + ", 78%, " + Math.round(58 - t * 14) + "%)";
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
           ctx.fill();
 
           if (i === 0) {
-            ctx.fillStyle = "#082f49";
-            const cx = s.x * cell + cell / 2;
-            const cy = s.y * cell + cell / 2;
-            const off = cell * 0.16;
-            const e1 = dir % 2 === 0 ? [cx - off, cy] : [cx, cy - off];
-            const e2 = dir % 2 === 0 ? [cx + off, cy] : [cx, cy + off];
+            // 随 360° 旋转的萌萌双眼
+            const perpX = -Math.sin(angle), perpY = Math.cos(angle);
+            const fwdX = Math.cos(angle) * 3.2, fwdY = Math.sin(angle) * 3.2;
+            const sep = 4.2;
+            ctx.fillStyle = "#ffffff";
             ctx.beginPath();
-            ctx.arc(e1[0], e1[1], Math.max(1.6, cell * 0.09), 0, Math.PI * 2);
-            ctx.arc(e2[0], e2[1], Math.max(1.6, cell * 0.09), 0, Math.PI * 2);
+            ctx.arc(s.x + fwdX + perpX * sep, s.y + fwdY + perpY * sep, 2.8, 0, Math.PI * 2);
+            ctx.arc(s.x + fwdX - perpX * sep, s.y + fwdY - perpY * sep, 2.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#082f49";
+            ctx.beginPath();
+            ctx.arc(s.x + fwdX * 1.25 + perpX * sep, s.y + fwdY * 1.25 + perpY * sep, 1.4, 0, Math.PI * 2);
+            ctx.arc(s.x + fwdX * 1.25 - perpX * sep, s.y + fwdY * 1.25 - perpY * sep, 1.4, 0, Math.PI * 2);
             ctx.fill();
           }
+        }
+
+        // 吃果粒子
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const p = sparks[i];
+          p.x += p.vx; p.y += p.vy; p.life -= 0.05;
+          if (p.life <= 0) { sparks.splice(i, 1); continue; }
+          ctx.save();
+          ctx.globalAlpha = p.life;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 3 * p.life, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
         }
       }
 
       function startGame() {
-        snake = [{ x: 6, y: 9 }, { x: 5, y: 9 }, { x: 4, y: 9 }];
-        dir = 1; nextDir = 1; score = 0; running = true;
+        head = { x: W * 0.35, y: H * 0.5 };
+        angle = 0;
+        targetAngle = null;
+        segCount = 10;
+        score = 0;
         scoreEl.textContent = "0";
+        path = [];
+        for (let i = 0; i < 60; i++) {
+          path.push({ x: head.x - i * 2, y: head.y });
+        }
+        foods = [];
+        sparks = [];
+        for (let i = 0; i < 5; i++) spawnOneFood();
+        running = true;
         overlay.classList.remove("show");
-        placeFood();
-        draw();
-        schedule();
       }
 
-      // ================= 单拇指圆形摇杆盘 =================
+      function loop() {
+        update();
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      // ================= 360° 模拟摇杆圆盘 =================
       const joyBase = document.getElementById("joyBase");
       const joyKnob = document.getElementById("joyKnob");
-      const arrows = [0, 1, 2, 3].map(i => document.getElementById("ar" + i));
       let joyPointerId = null;
-
-      function highlightArrow(d) {
-        arrows.forEach((el, idx) => el.classList.toggle("active", idx === d));
-      }
 
       function updateJoy(clientX, clientY) {
         const rect = joyBase.getBoundingClientRect();
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
-        const maxR = rect.width * 0.31;
-        let dx = clientX - cx;
-        let dy = clientY - cy;
+        const maxR = rect.width * 0.34;
+        const dx = clientX - cx;
+        const dy = clientY - cy;
         const dist = Math.hypot(dx, dy);
-        if (dist > maxR) {
-          dx = (dx / dist) * maxR;
-          dy = (dy / dist) * maxR;
+        const clamped = Math.min(dist, maxR);
+        const nx = dist > 0.001 ? dx / dist : 0;
+        const ny = dist > 0.001 ? dy / dist : 0;
+        joyKnob.style.transform = "translate(" + (nx * clamped).toFixed(1) + "px," + (ny * clamped).toFixed(1) + "px)";
+        if (dist >= 10) {
+          targetAngle = Math.atan2(dy, dx);
         }
-        joyKnob.style.transform = "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px)";
-        if (dist < 14) {
-          highlightArrow(-1);
-          return;
-        }
-        const chosen = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
-        setDir(chosen);
-        highlightArrow(chosen);
       }
 
       function resetJoy() {
         joyPointerId = null;
         joyKnob.classList.remove("dragging");
         joyKnob.style.transform = "translate(0px, 0px)";
-        highlightArrow(-1);
       }
 
       joyBase.addEventListener("pointerdown", (e) => {
@@ -339,32 +453,14 @@
         e.preventDefault();
         updateJoy(e.clientX, e.clientY);
       });
-      joyBase.addEventListener("pointerup", (e) => {
-        if (e.pointerId === joyPointerId) resetJoy();
-      });
-      joyBase.addEventListener("pointercancel", (e) => {
-        if (e.pointerId === joyPointerId) resetJoy();
-      });
-
-      // 棋盘滑动依然保留
-      let sx = 0, sy = 0;
-      canvas.addEventListener("touchstart", (e) => {
-        sx = e.touches[0].clientX; sy = e.touches[0].clientY;
-      }, { passive: true });
-      canvas.addEventListener("touchend", (e) => {
-        const dx = e.changedTouches[0].clientX - sx;
-        const dy = e.changedTouches[0].clientY - sy;
-        if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
-        if (Math.abs(dx) > Math.abs(dy)) setDir(dx > 0 ? 1 : 3);
-        else setDir(dy > 0 ? 2 : 0);
-      });
+      joyBase.addEventListener("pointerup", (e) => { if (e.pointerId === joyPointerId) resetJoy(); });
+      joyBase.addEventListener("pointercancel", (e) => { if (e.pointerId === joyPointerId) resetJoy(); });
 
       document.addEventListener("keydown", (e) => {
-        if (e.key === "ArrowUp" || e.key === "w") setDir(0);
-        else if (e.key === "ArrowRight" || e.key === "d") setDir(1);
-        else if (e.key === "ArrowDown" || e.key === "s") setDir(2);
-        else if (e.key === "ArrowLeft" || e.key === "a") setDir(3);
+        if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)) e.preventDefault();
+        keys.add(e.key);
       });
+      document.addEventListener("keyup", (e) => keys.delete(e.key));
 
       ovBtn.addEventListener("click", startGame);
       document.getElementById("resetBtn").addEventListener("click", startGame);
@@ -374,9 +470,13 @@
       });
 
       window.addEventListener("resize", resize);
-      snake = [{ x: 6, y: 9 }, { x: 5, y: 9 }, { x: 4, y: 9 }];
       resize();
+      // 初始化静置预览
+      head = { x: W * 0.4, y: H * 0.5 };
+      for (let i = 0; i < 50; i++) path.push({ x: head.x - i * 2, y: head.y });
+      for (let i = 0; i < 5; i++) spawnOneFood();
       overlay.classList.add("show");
+      requestAnimationFrame(loop);
     })();
   </script>
 </body>
