@@ -15,8 +15,8 @@
     }
     .wrap {
       max-width: 430px; height: 100dvh; margin: 0 auto;
-      display: flex; flex-direction: column; justify-content: space-between;
-      padding: max(10px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+      display: flex; flex-direction: column;
+      padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
       gap: 7px;
     }
     .topbar { display: flex; align-items: center; justify-content: space-between; }
@@ -34,7 +34,6 @@
     .stat span { font-size: 11px; color: #94a3b8; }
     .stat strong { font-size: 17px; color: #a7f3d0; font-variant-numeric: tabular-nums; }
 
-    /* 速度滑杆 */
     .speed-bar {
       display: flex; align-items: center; gap: 10px;
       background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
@@ -48,50 +47,22 @@
       font-variant-numeric: tabular-nums;
     }
 
+    /* 全屏超大游戏画布区域 */
     .stage {
       flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
       position: relative;
     }
     #canvas {
-      border-radius: 18px; background: rgba(8, 15, 32, 0.92);
+      width: 100%; height: 100%;
+      border-radius: 20px; background: rgba(8, 15, 32, 0.92);
       border: 1.5px solid rgba(103, 232, 249, 0.34);
       box-shadow: 0 14px 36px rgba(0,0,0,0.45);
       display: block;
-    }
-
-    .joy-wrap {
-      display: flex; flex-direction: column; align-items: center; gap: 4px;
-      padding-top: 2px;
-    }
-    .joy-base {
-      position: relative;
-      width: 130px; height: 130px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 50% 50%, rgba(103, 232, 249, 0.06) 0%, rgba(103, 232, 249, 0.16) 100%);
-      border: 2px solid rgba(103, 232, 249, 0.40);
-      box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.42), 0 8px 20px rgba(0, 0, 0, 0.25);
       touch-action: none;
     }
-    .joy-ring {
-      position: absolute; inset: 16px; border-radius: 50%;
-      border: 1px dashed rgba(103, 232, 249, 0.28); pointer-events: none;
-    }
-    .joy-knob {
-      position: absolute; left: 50%; top: 50%;
-      width: 52px; height: 52px;
-      margin-left: -26px; margin-top: -26px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #a5f3fc, #06b6d4);
-      border: 2px solid rgba(255,255,255,0.82);
-      box-shadow: 0 6px 18px rgba(6, 182, 212, 0.45);
-      pointer-events: none;
-      transition: transform 0.08s ease-out;
-    }
-    .joy-knob.dragging { transition: none; }
-    .joy-tip { font-size: 11px; color: #94a3b8; }
 
     .overlay {
-      position: absolute; inset: 0; border-radius: 18px;
+      position: absolute; inset: 0; border-radius: 20px;
       background: rgba(8, 15, 32, 0.8); backdrop-filter: blur(8px);
       display: none; flex-direction: column; align-items: center; justify-content: center;
       gap: 10px; text-align: center; padding: 20px;
@@ -128,17 +99,9 @@
       <canvas id="canvas"></canvas>
       <div class="overlay" id="overlay">
         <h2 id="ovTitle">贪吃蛇 360°</h2>
-        <p id="ovSub">360° 丝滑游走吃光球，随时可用上方滑杆调速~</p>
+        <p id="ovSub">全屏超大视野！在屏幕任意位置滑动手指即可 360° 转向~</p>
         <button class="play-btn" id="ovBtn" type="button">开始游戏</button>
       </div>
-    </div>
-
-    <div class="joy-wrap">
-      <div class="joy-base" id="joyBase">
-        <div class="joy-ring"></div>
-        <div class="joy-knob" id="joyKnob"></div>
-      </div>
-      <div class="joy-tip">单拇指 360° 推盘丝滑转向</div>
     </div>
   </div>
 
@@ -167,13 +130,13 @@
         localStorage.setItem("care_snake_speed", speedMul.toFixed(1));
       });
 
-      let W = 320, H = 320;
+      let W = 340, H = 500;
       const HEAD_R = 9.5;
       const SEG_SPACING = 9.5;
-      let head = { x: 160, y: 160 };
+      let head = { x: 160, y: 240 };
       let angle = 0;
       let targetAngle = null;
-      let path = []; // 高密度轨迹点 {x, y}
+      let path = [];
       let segCount = 10;
       let foods = [];
       let sparks = [];
@@ -181,16 +144,17 @@
       let best = parseInt(localStorage.getItem("care_snake_best") || "0", 10) || 0;
       let running = false;
       let keys = new Set();
+
+      // 屏幕内任意落点浮动摇杆状态（只在手指按下滑动时渲染）
+      let touchJoy = { active: false, pointerId: null, ox: 0, oy: 0, kx: 0, ky: 0 };
       bestEl.textContent = best;
 
       function resize() {
-        W = Math.max(240, Math.floor(stage.clientWidth - 4));
-        H = Math.max(240, Math.floor(stage.clientHeight - 4));
+        W = Math.max(240, Math.floor(stage.clientWidth));
+        H = Math.max(300, Math.floor(stage.clientHeight));
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = W * dpr;
         canvas.height = H * dpr;
-        canvas.style.width = W + "px";
-        canvas.style.height = H + "px";
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
 
@@ -205,7 +169,7 @@
         for (let tries = 0; tries < 25; tries++) {
           const x = margin + Math.random() * (W - margin * 2);
           const y = margin + Math.random() * (H - margin * 2);
-          if (Math.hypot(x - head.x, y - head.y) < 38) continue;
+          if (Math.hypot(x - head.x, y - head.y) < 42) continue;
           const gold = Math.random() < 0.16;
           foods.push({
             x, y,
@@ -242,7 +206,6 @@
       function update() {
         if (!running) return;
 
-        // 键盘支持 8 向
         let kx = 0, ky = 0;
         if (keys.has("ArrowLeft") || keys.has("a")) kx -= 1;
         if (keys.has("ArrowRight") || keys.has("d")) kx += 1;
@@ -250,10 +213,9 @@
         if (keys.has("ArrowDown") || keys.has("s")) ky += 1;
         if (kx !== 0 || ky !== 0) targetAngle = Math.atan2(ky, kx);
 
-        // 平滑 360° 转向（防瞬间折返撞死自己）
         if (targetAngle !== null) {
           const diff = normalizeAngleDiff(targetAngle - angle);
-          const maxTurn = 0.125 + speedMul * 0.03;
+          const maxTurn = 0.13 + speedMul * 0.03;
           if (Math.abs(diff) <= maxTurn) angle = targetAngle;
           else angle += Math.sign(diff) * maxTurn;
         }
@@ -263,17 +225,14 @@
         head.y += Math.sin(angle) * speed;
         path.unshift({ x: head.x, y: head.y });
 
-        // 限制轨迹数组长度，避免内存增长
         const maxPathPts = Math.ceil((segCount * SEG_SPACING) / Math.max(0.8, speed)) + 60;
         if (path.length > maxPathPts) path.length = maxPathPts;
 
-        // 撞墙检测
         if (head.x - HEAD_R < 2 || head.x + HEAD_R > W - 2 || head.y - HEAD_R < 2 || head.y + HEAD_R > H - 2) {
           endGame("撞到边界啦 🐍");
           return;
         }
 
-        // 吃食物检测
         for (let i = foods.length - 1; i >= 0; i--) {
           const f = foods[i];
           if (Math.hypot(head.x - f.x, head.y - f.y) < HEAD_R + f.r + 3) {
@@ -294,7 +253,6 @@
           }
         }
 
-        // 自身碰撞检测（跳过颈部前 7 节，正常急转不误判）
         const segs = getSegments();
         for (let i = 7; i < segs.length; i++) {
           if (Math.hypot(head.x - segs[i].x, head.y - segs[i].y) < HEAD_R * 1.25) {
@@ -306,6 +264,7 @@
 
       function endGame(title) {
         running = false;
+        touchJoy.active = false;
         ovTitle.textContent = title;
         ovSub.textContent = "本局得分：" + score + "（最高：" + best + "）";
         ovBtn.textContent = "再来一局";
@@ -343,7 +302,7 @@
           ctx.restore();
         }
 
-        // 蛇身（从尾到头画）
+        // 蛇身
         const segs = getSegments();
         for (let i = segs.length - 1; i >= 0; i--) {
           const s = segs[i];
@@ -357,7 +316,6 @@
           ctx.fill();
 
           if (i === 0) {
-            // 随 360° 旋转的萌萌双眼
             const perpX = -Math.sin(angle), perpY = Math.cos(angle);
             const fwdX = Math.cos(angle) * 3.2, fwdY = Math.sin(angle) * 3.2;
             const sep = 4.2;
@@ -387,6 +345,27 @@
           ctx.fill();
           ctx.restore();
         }
+
+        // 屏幕任意落点半透明浮动引导圆盘（不占空间，松手消失）
+        if (touchJoy.active && running) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(touchJoy.ox, touchJoy.oy, 44, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(103, 232, 249, 0.08)";
+          ctx.fill();
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = "rgba(103, 232, 249, 0.36)";
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(touchJoy.kx, touchJoy.ky, 18, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(103, 232, 249, 0.38)";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.65)";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.restore();
+        }
       }
 
       function startGame() {
@@ -402,7 +381,7 @@
         }
         foods = [];
         sparks = [];
-        for (let i = 0; i < 5; i++) spawnOneFood();
+        for (let i = 0; i < 7; i++) spawnOneFood();
         running = true;
         overlay.classList.remove("show");
       }
@@ -413,48 +392,53 @@
         requestAnimationFrame(loop);
       }
 
-      // ================= 360° 模拟摇杆圆盘 =================
-      const joyBase = document.getElementById("joyBase");
-      const joyKnob = document.getElementById("joyKnob");
-      let joyPointerId = null;
+      // ================= 画布内任意位置手指滑动 360° 操控 =================
+      function toCanvasPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
 
-      function updateJoy(clientX, clientY) {
-        const rect = joyBase.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        const maxR = rect.width * 0.34;
-        const dx = clientX - cx;
-        const dy = clientY - cy;
+      canvas.addEventListener("pointerdown", (e) => {
+        if (!running) return;
+        e.preventDefault();
+        const pos = toCanvasPos(e);
+        touchJoy = { active: true, pointerId: e.pointerId, ox: pos.x, oy: pos.y, kx: pos.x, ky: pos.y };
+        if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!touchJoy.active || e.pointerId !== touchJoy.pointerId || !running) return;
+        e.preventDefault();
+        const pos = toCanvasPos(e);
+        const dx = pos.x - touchJoy.ox;
+        const dy = pos.y - touchJoy.oy;
         const dist = Math.hypot(dx, dy);
-        const clamped = Math.min(dist, maxR);
-        const nx = dist > 0.001 ? dx / dist : 0;
-        const ny = dist > 0.001 ? dy / dist : 0;
-        joyKnob.style.transform = "translate(" + (nx * clamped).toFixed(1) + "px," + (ny * clamped).toFixed(1) + "px)";
-        if (dist >= 10) {
-          targetAngle = Math.atan2(dy, dx);
+        const maxR = 38;
+        if (dist > 0.001) {
+          const clamped = Math.min(dist, maxR);
+          touchJoy.kx = touchJoy.ox + (dx / dist) * clamped;
+          touchJoy.ky = touchJoy.oy + (dy / dist) * clamped;
+          if (dist >= 8) {
+            targetAngle = Math.atan2(dy, dx);
+          }
+          // 大幅度拖动时让圆盘中心温柔跟随，方便连续 360° 绕圈转向
+          if (dist > maxR + 18) {
+            touchJoy.ox = pos.x - (dx / dist) * maxR;
+            touchJoy.oy = pos.y - (dy / dist) * maxR;
+            touchJoy.kx = pos.x;
+            touchJoy.ky = pos.y;
+          }
+        }
+      });
+
+      function endTouchJoy(e) {
+        if (e.pointerId === touchJoy.pointerId) {
+          touchJoy.active = false;
+          touchJoy.pointerId = null;
         }
       }
-
-      function resetJoy() {
-        joyPointerId = null;
-        joyKnob.classList.remove("dragging");
-        joyKnob.style.transform = "translate(0px, 0px)";
-      }
-
-      joyBase.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        joyPointerId = e.pointerId;
-        if (joyBase.setPointerCapture) joyBase.setPointerCapture(e.pointerId);
-        joyKnob.classList.add("dragging");
-        updateJoy(e.clientX, e.clientY);
-      });
-      joyBase.addEventListener("pointermove", (e) => {
-        if (e.pointerId !== joyPointerId) return;
-        e.preventDefault();
-        updateJoy(e.clientX, e.clientY);
-      });
-      joyBase.addEventListener("pointerup", (e) => { if (e.pointerId === joyPointerId) resetJoy(); });
-      joyBase.addEventListener("pointercancel", (e) => { if (e.pointerId === joyPointerId) resetJoy(); });
+      canvas.addEventListener("pointerup", endTouchJoy);
+      canvas.addEventListener("pointercancel", endTouchJoy);
 
       document.addEventListener("keydown", (e) => {
         if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)) e.preventDefault();
@@ -471,10 +455,9 @@
 
       window.addEventListener("resize", resize);
       resize();
-      // 初始化静置预览
       head = { x: W * 0.4, y: H * 0.5 };
       for (let i = 0; i < 50; i++) path.push({ x: head.x - i * 2, y: head.y });
-      for (let i = 0; i < 5; i++) spawnOneFood();
+      for (let i = 0; i < 7; i++) spawnOneFood();
       overlay.classList.add("show");
       requestAnimationFrame(loop);
     })();
