@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="format-detection" content="telephone=no" />
   <title>每日早安天气</title>
   <style>
@@ -16,12 +16,15 @@
       --text-main: #252b3b;
       --text-sub: #667085;
       --text-muted: #939cb0;
-      --card-bg: rgba(255, 255, 255, 0.78);
-      --card-border: rgba(255, 255, 255, 0.92);
-      --shadow: 0 14px 36px rgba(45, 58, 92, 0.08);
+      --card-bg: rgba(255, 255, 255, 0.80);
+      --card-border: rgba(255, 255, 255, 0.94);
+      --shadow: 0 10px 28px rgba(45, 58, 92, 0.08);
       --bar-grad: linear-gradient(90deg, #8ec5fc 0%, #c2a7f9 55%, #f5a3b7 100%);
       --blob-1: rgba(142, 197, 252, 0.36);
       --blob-2: rgba(245, 163, 183, 0.28);
+      --gap: clamp(8px, 1.35dvh, 13px);
+      --card-pad-y: clamp(11px, 1.85dvh, 17px);
+      --card-pad-x: clamp(14px, 4vw, 18px);
     }
 
     body[data-theme="sunny"] {
@@ -92,12 +95,19 @@
     html, body {
       margin: 0;
       padding: 0;
+      width: 100%;
       min-height: 100%;
+      min-height: 100dvh;
       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
       color: var(--text-main);
       background: linear-gradient(155deg, var(--bg-1) 0%, var(--bg-2) 52%, var(--bg-3) 100%);
       background-attachment: fixed;
       overflow-x: hidden;
+    }
+
+    body.fitted {
+      height: 100dvh;
+      overflow: hidden;
     }
 
     /* 背景氛围光斑 */
@@ -117,16 +127,16 @@
     }
 
     .blob-1 {
-      width: 280px;
-      height: 280px;
+      width: 260px;
+      height: 260px;
       top: -80px;
       right: -70px;
       background: var(--blob-1);
     }
 
     .blob-2 {
-      width: 240px;
-      height: 240px;
+      width: 220px;
+      height: 220px;
       bottom: -60px;
       left: -80px;
       background: var(--blob-2);
@@ -138,12 +148,26 @@
       to { transform: translate(-18px, 22px) scale(1.08); }
     }
 
-    .page {
+    .viewport-shell {
       position: relative;
       z-index: 1;
-      max-width: 440px;
-      margin: 0 auto;
-      padding: max(22px, env(safe-area-inset-top)) 18px max(34px, env(safe-area-inset-bottom));
+      width: 100%;
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--gap);
+      padding: max(12px, env(safe-area-inset-top)) 15px max(14px, env(safe-area-inset-bottom));
+      transform-origin: top center;
     }
 
     /* 演示模式切换条（仅无参数本地预览时显示） */
@@ -152,12 +176,11 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      margin-bottom: 14px;
-      padding: 8px 10px;
-      border-radius: 14px;
+      padding: 6px 10px;
+      border-radius: 12px;
       background: rgba(255, 255, 255, 0.72);
       border: 1px solid rgba(255, 255, 255, 0.9);
-      font-size: 12px;
+      font-size: 11px;
       color: var(--text-sub);
     }
 
@@ -173,11 +196,10 @@
       border: none;
       background: rgba(100, 116, 139, 0.1);
       color: var(--text-sub);
-      padding: 4px 8px;
+      padding: 3px 8px;
       border-radius: 999px;
       font-size: 11px;
       cursor: pointer;
-      transition: all 0.2s ease;
     }
 
     .demo-pill.active {
@@ -187,8 +209,8 @@
 
     /* 顶部问候区 */
     .hero {
-      padding: 4px 4px 16px;
-      animation: fadeUp 0.55s ease both;
+      padding: 2px 2px 0;
+      animation: fadeUp 0.45s ease both;
     }
 
     .meta-row {
@@ -196,59 +218,63 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
+      margin-bottom: clamp(6px, 1dvh, 10px);
     }
 
     .chip {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 5px 11px;
+      padding: 4px 10px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.9);
-      font-size: 12px;
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      font-size: 11.5px;
       color: var(--text-sub);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
+      white-space: nowrap;
     }
 
-    .greeting-sub {
-      font-size: 13px;
-      color: var(--accent);
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      margin-bottom: 4px;
+    .greeting-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
     }
 
     .greeting-title {
       margin: 0;
-      font-size: 26px;
+      font-size: clamp(20px, 3dvh, 24px);
       font-weight: 700;
-      line-height: 1.3;
+      line-height: 1.25;
       letter-spacing: -0.01em;
+    }
+
+    .greeting-sub {
+      font-size: 11px;
+      color: var(--accent);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      flex-shrink: 0;
     }
 
     /* 玻璃拟态卡片 */
     .card {
       background: var(--card-bg);
       border: 1px solid var(--card-border);
-      border-radius: 24px;
-      padding: 20px;
+      border-radius: 20px;
+      padding: var(--card-pad-y) var(--card-pad-x);
       box-shadow: var(--shadow);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      margin-bottom: 14px;
-      animation: fadeUp 0.6s ease both;
+      animation: fadeUp 0.5s ease both;
     }
 
-    .card:nth-of-type(2) { animation-delay: 0.06s; }
-    .card:nth-of-type(3) { animation-delay: 0.12s; }
-    .card:nth-of-type(4) { animation-delay: 0.18s; }
+    .card:nth-of-type(2) { animation-delay: 0.05s; }
+    .card:nth-of-type(3) { animation-delay: 0.1s; }
 
     @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(12px); }
+      from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
@@ -257,7 +283,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }
 
     .temp-wrap {
@@ -267,7 +293,7 @@
     }
 
     .temp-num {
-      font-size: 62px;
+      font-size: clamp(44px, 6.4dvh, 56px);
       font-weight: 700;
       letter-spacing: -0.04em;
       background: linear-gradient(135deg, var(--text-main) 15%, var(--accent) 100%);
@@ -276,39 +302,44 @@
     }
 
     .temp-unit {
-      font-size: 22px;
+      font-size: clamp(17px, 2.3dvh, 20px);
       font-weight: 600;
       color: var(--accent);
-      margin-top: 8px;
+      margin-top: 6px;
       margin-left: 2px;
     }
 
     .weather-desc {
-      margin-top: 8px;
-      font-size: 16px;
+      margin-top: 5px;
+      font-size: 15px;
       font-weight: 600;
       color: var(--text-main);
     }
 
     .weather-sub {
-      margin-top: 3px;
-      font-size: 12px;
+      margin-top: 2px;
+      font-size: 11.5px;
       color: var(--text-muted);
     }
 
     .weather-icon {
-      width: 86px;
-      height: 86px;
+      width: clamp(66px, 9.2dvh, 80px);
+      height: clamp(66px, 9.2dvh, 80px);
       flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
+    .weather-icon svg {
+      width: 100%;
+      height: 100%;
+    }
+
     /* 温差条 */
     .range-block {
-      margin-top: 18px;
-      padding-top: 14px;
+      margin-top: clamp(10px, 1.5dvh, 14px);
+      padding-top: clamp(9px, 1.3dvh, 12px);
       border-top: 1px solid rgba(148, 163, 184, 0.16);
     }
 
@@ -316,7 +347,7 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       color: var(--text-sub);
     }
@@ -324,10 +355,9 @@
     .range-track {
       position: relative;
       flex: 1;
-      height: 8px;
+      height: 7px;
       border-radius: 999px;
       background: rgba(148, 163, 184, 0.18);
-      overflow: visible;
     }
 
     .range-fill {
@@ -340,12 +370,12 @@
     .range-dot {
       position: absolute;
       top: 50%;
-      width: 14px;
-      height: 14px;
+      width: 13px;
+      height: 13px;
       border-radius: 50%;
       background: #fff;
       border: 3px solid var(--accent);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
       transform: translate(-50%, -50%);
       transition: left 0.4s ease;
     }
@@ -353,53 +383,51 @@
     .tags-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 14px;
+      gap: 7px;
+      margin-top: clamp(9px, 1.3dvh, 12px);
     }
 
     .tag {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 6px 11px;
-      border-radius: 12px;
+      padding: 4px 10px;
+      border-radius: 10px;
       background: var(--accent-soft);
       color: var(--accent);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 500;
     }
 
     .tip-box {
-      margin-top: 14px;
-      padding: 12px 14px;
-      border-radius: 16px;
+      margin-top: clamp(9px, 1.3dvh, 12px);
+      padding: 9px 12px;
+      border-radius: 13px;
       background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), var(--accent-soft));
-      border: 1px solid rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.92);
       display: flex;
-      align-items: flex-start;
-      gap: 9px;
-      font-size: 13.5px;
-      line-height: 1.55;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      line-height: 1.45;
       color: var(--text-main);
     }
 
     .tip-dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: var(--accent);
-      margin-top: 7px;
       flex-shrink: 0;
-      box-shadow: 0 0 0 4px var(--accent-soft);
+      box-shadow: 0 0 0 3px var(--accent-soft);
     }
 
-    /* 时光纪念卡片 */
+    /* 区块小标题 */
     .section-label {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--text-muted);
       letter-spacing: 0.08em;
-      margin-bottom: 12px;
+      margin-bottom: clamp(7px, 1.1dvh, 10px);
       display: flex;
       align-items: center;
       gap: 6px;
@@ -407,16 +435,17 @@
 
     .section-label::before {
       content: "";
-      width: 14px;
+      width: 12px;
       height: 3px;
       border-radius: 999px;
       background: var(--accent-2);
     }
 
+    /* 时光纪念卡片 */
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      gap: 8px;
     }
 
     .stats-grid.two-cols {
@@ -424,9 +453,9 @@
     }
 
     .stat-item {
-      padding: 14px 10px;
-      border-radius: 18px;
-      background: rgba(255, 255, 255, 0.72);
+      padding: clamp(9px, 1.4dvh, 13px) 8px;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.74);
       border: 1px solid rgba(255, 255, 255, 0.95);
       text-align: center;
     }
@@ -437,10 +466,10 @@
     }
 
     .stat-num {
-      font-size: 24px;
+      font-size: clamp(20px, 2.8dvh, 23px);
       font-weight: 700;
       color: var(--text-main);
-      line-height: 1.2;
+      line-height: 1.15;
       font-variant-numeric: tabular-nums;
     }
 
@@ -454,8 +483,8 @@
     }
 
     .stat-label {
-      margin-top: 5px;
-      font-size: 11.5px;
+      margin-top: 3px;
+      font-size: 11px;
       color: var(--text-sub);
     }
 
@@ -463,17 +492,17 @@
     .quote-list {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: clamp(7px, 1.1dvh, 10px);
     }
 
     .quote-item {
       position: relative;
-      padding: 14px 16px 14px 18px;
-      border-radius: 18px;
-      background: rgba(255, 255, 255, 0.76);
+      padding: clamp(9px, 1.35dvh, 12px) 13px clamp(9px, 1.35dvh, 12px) 15px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.78);
       border: 1px solid rgba(255, 255, 255, 0.96);
-      font-size: 14.5px;
-      line-height: 1.75;
+      font-size: clamp(13px, 1.8dvh, 14px);
+      line-height: 1.55;
       color: var(--text-main);
     }
 
@@ -481,9 +510,9 @@
       content: "";
       position: absolute;
       left: 0;
-      top: 14px;
-      bottom: 14px;
-      width: 4px;
+      top: 10px;
+      bottom: 10px;
+      width: 3.5px;
       border-radius: 0 4px 4px 0;
       background: linear-gradient(180deg, var(--accent), var(--accent-2));
     }
@@ -494,22 +523,22 @@
 
     /* 底部交互彩蛋 */
     .footer-action {
-      margin-top: 6px;
       text-align: center;
+      padding-top: 2px;
     }
 
     .love-btn {
       width: 100%;
       border: none;
-      border-radius: 18px;
-      padding: 14px 20px;
-      font-size: 15px;
+      border-radius: 16px;
+      padding: clamp(11px, 1.65dvh, 13px) 18px;
+      font-size: 14.5px;
       font-weight: 600;
       color: #fff;
       background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
-      box-shadow: 0 10px 24px rgba(108, 126, 225, 0.26);
+      box-shadow: 0 8px 20px rgba(108, 126, 225, 0.24);
       cursor: pointer;
-      transition: transform 0.16s ease, box-shadow 0.2s ease;
+      transition: transform 0.16s ease;
     }
 
     .love-btn:active {
@@ -517,8 +546,8 @@
     }
 
     .footer-note {
-      margin-top: 12px;
-      font-size: 11.5px;
+      margin-top: 7px;
+      font-size: 11px;
       color: var(--text-muted);
     }
 
@@ -561,85 +590,89 @@
     }
   </style>
 </head>
-<body data-theme="overcast">
+<body data-theme="rainy">
   <div class="ambient" aria-hidden="true">
     <div class="blob blob-1"></div>
     <div class="blob blob-2"></div>
   </div>
 
-  <main class="page">
-    <!-- 仅在本地无参数打开时出现的主题预览条 -->
-    <div class="demo-bar" id="demoBar">
-      <span>本地预览模式</span>
-      <div class="demo-pills" id="demoPills">
-        <button class="demo-pill" data-demo="sunny">晴</button>
-        <button class="demo-pill" data-demo="cloudy">多云</button>
-        <button class="demo-pill active" data-demo="overcast">阴</button>
-        <button class="demo-pill" data-demo="rainy">雨</button>
-        <button class="demo-pill" data-demo="snowy">雪</button>
-      </div>
-    </div>
-
-    <header class="hero">
-      <div class="meta-row">
-        <span class="chip" id="dateChip">2026年12月13日 · 星期日</span>
-        <span class="chip" id="cityChip">广东省 · 广州市</span>
-      </div>
-      <div class="greeting-sub">GOOD MORNING</div>
-      <h1 class="greeting-title" id="greetingTitle">早安，亲爱的你</h1>
-    </header>
-
-    <!-- 主天气卡 -->
-    <section class="card">
-      <div class="weather-top">
-        <div>
-          <div class="temp-wrap">
-            <span class="temp-num" id="tempNum">17</span>
-            <span class="temp-unit" id="tempUnit">°C</span>
-          </div>
-          <div class="weather-desc" id="weatherDesc">阴转多云</div>
-          <div class="weather-sub" id="weatherSub">当前实况 · 阴</div>
-        </div>
-        <div class="weather-icon" id="weatherIcon" aria-hidden="true"></div>
-      </div>
-
-      <div class="range-block" id="rangeBlock">
-        <div class="range-row">
-          <span id="lowTemp">13℃</span>
-          <div class="range-track">
-            <div class="range-fill"></div>
-            <div class="range-dot" id="rangeDot" style="left: 50%;"></div>
-          </div>
-          <span id="highTemp">21℃</span>
+  <div class="viewport-shell" id="viewportShell">
+    <main class="page" id="pageMain">
+      <!-- 仅在本地无参数打开时出现的主题预览条 -->
+      <div class="demo-bar" id="demoBar">
+        <span>本地预览</span>
+        <div class="demo-pills" id="demoPills">
+          <button class="demo-pill" data-demo="sunny">晴</button>
+          <button class="demo-pill" data-demo="cloudy">多云</button>
+          <button class="demo-pill" data-demo="overcast">阴</button>
+          <button class="demo-pill active" data-demo="rainy">雨</button>
+          <button class="demo-pill" data-demo="snowy">雪</button>
         </div>
       </div>
 
-      <div class="tags-row" id="tagsRow"></div>
+      <header class="hero">
+        <div class="meta-row">
+          <span class="chip" id="dateChip">2026年12月13日 · 星期日</span>
+          <span class="chip" id="cityChip">广东省 · 广州市</span>
+        </div>
+        <div class="greeting-row">
+          <h1 class="greeting-title" id="greetingTitle">早安，亲爱的你 ~</h1>
+          <span class="greeting-sub">GOOD MORNING</span>
+        </div>
+      </header>
 
-      <div class="tip-box">
-        <span class="tip-dot" aria-hidden="true"></span>
-        <span id="careTip">早晚有些凉意，记得带件薄外套~</span>
+      <!-- 主天气卡 -->
+      <section class="card">
+        <div class="weather-top">
+          <div>
+            <div class="temp-wrap">
+              <span class="temp-num" id="tempNum">17</span>
+              <span class="temp-unit" id="tempUnit">°C</span>
+            </div>
+            <div class="weather-desc" id="weatherDesc">小雨转晴</div>
+            <div class="weather-sub" id="weatherSub">当前实况 · 雾</div>
+          </div>
+          <div class="weather-icon" id="weatherIcon" aria-hidden="true"></div>
+        </div>
+
+        <div class="range-block" id="rangeBlock">
+          <div class="range-row">
+            <span id="lowTemp">15℃</span>
+            <div class="range-track">
+              <div class="range-fill"></div>
+              <div class="range-dot" id="rangeDot" style="left: 50%;"></div>
+            </div>
+            <span id="highTemp">20℃</span>
+          </div>
+        </div>
+
+        <div class="tags-row" id="tagsRow"></div>
+
+        <div class="tip-box">
+          <span class="tip-dot" aria-hidden="true"></span>
+          <span id="careTip">今天有雨，出门别忘带伞哦~</span>
+        </div>
+      </section>
+
+      <!-- 时光纪念卡 -->
+      <section class="card">
+        <div class="section-label">时光纪念</div>
+        <div class="stats-grid" id="statsGrid"></div>
+      </section>
+
+      <!-- 每日暖语 -->
+      <section class="card">
+        <div class="section-label">今日份暖语</div>
+        <div class="quote-list" id="quoteList"></div>
+      </section>
+
+      <!-- 互动彩蛋 -->
+      <div class="footer-action">
+        <button class="love-btn" id="loveBtn" type="button">收下今日份早安 ♥</button>
+        <div class="footer-note">CareUEveryDay · 愿你每天都被温柔以待</div>
       </div>
-    </section>
-
-    <!-- 时光纪念卡 -->
-    <section class="card">
-      <div class="section-label">时光纪念</div>
-      <div class="stats-grid" id="statsGrid"></div>
-    </section>
-
-    <!-- 每日暖语 -->
-    <section class="card">
-      <div class="section-label">今日份暖语</div>
-      <div class="quote-list" id="quoteList"></div>
-    </section>
-
-    <!-- 互动彩蛋 -->
-    <div class="footer-action">
-      <button class="love-btn" id="loveBtn" type="button">收下今日份早安 ♥</button>
-      <div class="footer-note">CareUEveryDay · 愿你每天都被温柔以待</div>
-    </div>
-  </main>
+    </main>
+  </div>
 
   <script>
     (function () {
@@ -649,26 +682,26 @@
         w: "星期日",
         p: "广东省",
         c: "广州市",
-        wx: "阴",
-        dw: "阴转多云",
+        wx: "雾",
+        dw: "小雨转晴",
         t: "17",
-        lo: "13",
-        hi: "21",
-        wd: "东北风≤3级",
-        hm: "65%",
-        tip: "早晚有些凉意，记得带件薄外套~",
+        lo: "15",
+        hi: "20",
+        wd: "西北风3级内",
+        hm: "94%",
+        tip: "今天有雨，出门别忘带伞哦~",
         bd: 201,
         kn: 1256,
         lv: 1078,
-        q1: "游乐园那个可以骑在上面，一边听着音乐，一边可以旋转的叫什么啊？木马mua。",
+        q1: "每次你发朋友圈 我就又到了换手机桌面的时候。",
         q2: "对我来说，世界上最远的距离不是天涯海角，而是我在你面前，你却不知道我有多爱你。"
       };
 
       const DEMO_WEATHER_PRESETS = {
-        sunny: { wx: "晴", dw: "晴", t: "24", lo: "17", hi: "26", wd: "东南风≤3级", hm: "52%", tip: "阳光正好，愿你今天元气满满~" },
+        sunny: { wx: "晴", dw: "晴", t: "24", lo: "17", hi: "26", wd: "东南风3级内", hm: "52%", tip: "阳光正好，愿你今天元气满满~" },
         cloudy: { wx: "多云", dw: "多云转晴", t: "21", lo: "15", hi: "24", wd: "东风3级", hm: "58%", tip: "早晚有些凉意，记得带件薄外套~" },
-        overcast: { wx: "阴", dw: "阴转多云", t: "17", lo: "13", hi: "21", wd: "东北风≤3级", hm: "65%", tip: "早晚有些凉意，记得带件薄外套~" },
-        rainy: { wx: "小雨", dw: "小雨转中雨", t: "15", lo: "12", hi: "18", wd: "北风4级", hm: "86%", tip: "今天有雨，出门别忘带伞哦~" },
+        overcast: { wx: "阴", dw: "阴转多云", t: "17", lo: "13", hi: "21", wd: "东北风3级内", hm: "65%", tip: "早晚有些凉意，记得带件薄外套~" },
+        rainy: { wx: "雾", dw: "小雨转晴", t: "17", lo: "15", hi: "20", wd: "西北风3级内", hm: "94%", tip: "今天有雨，出门别忘带伞哦~" },
         snowy: { wx: "小雪", dw: "小雪转阴", t: "-1", lo: "-5", hi: "2", wd: "西北风4级", hm: "70%", tip: "今天有雨雪，注意保暖和防滑哦~" }
       };
 
@@ -711,27 +744,64 @@
 
       function weatherSvg(theme) {
         if (theme === "sunny") {
-          return '<svg viewBox="0 0 96 96" width="84" height="84"><defs><linearGradient id="sunG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFE082"/><stop offset="100%" stop-color="#FF8A50"/></linearGradient></defs><circle class="anim-pulse" cx="48" cy="48" r="24" fill="url(#sunG)"/><g stroke="#FFB74D" stroke-width="4" stroke-linecap="round" opacity="0.85"><line x1="48" y1="10" x2="48" y2="17"/><line x1="48" y1="79" x2="48" y2="86"/><line x1="10" y1="48" x2="17" y2="48"/><line x1="79" y1="48" x2="86" y2="48"/><line x1="21" y1="21" x2="26" y2="26"/><line x1="70" y1="70" x2="75" y2="75"/><line x1="75" y1="21" x2="70" y2="26"/><line x1="26" y1="70" x2="21" y2="75"/></g></svg>';
+          return '<svg viewBox="0 0 96 96"><defs><linearGradient id="sunG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFE082"/><stop offset="100%" stop-color="#FF8A50"/></linearGradient></defs><circle class="anim-pulse" cx="48" cy="48" r="24" fill="url(#sunG)"/><g stroke="#FFB74D" stroke-width="4" stroke-linecap="round" opacity="0.85"><line x1="48" y1="10" x2="48" y2="17"/><line x1="48" y1="79" x2="48" y2="86"/><line x1="10" y1="48" x2="17" y2="48"/><line x1="79" y1="48" x2="86" y2="48"/><line x1="21" y1="21" x2="26" y2="26"/><line x1="70" y1="70" x2="75" y2="75"/><line x1="75" y1="21" x2="70" y2="26"/><line x1="26" y1="70" x2="21" y2="75"/></g></svg>';
         }
         if (theme === "cloudy") {
-          return '<svg viewBox="0 0 96 96" width="84" height="84"><defs><linearGradient id="sunC" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFE082"/><stop offset="100%" stop-color="#FF985A"/></linearGradient><linearGradient id="cldC" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#DCE9FB"/></linearGradient></defs><circle class="anim-pulse" cx="62" cy="34" r="17" fill="url(#sunC)"/><path class="anim-float" d="M27 68h42a14 14 0 0 0 2-27.8A18 18 0 0 0 36 35a15 15 0 0 0-9 33Z" fill="url(#cldC)"/></svg>';
+          return '<svg viewBox="0 0 96 96"><defs><linearGradient id="sunC" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFE082"/><stop offset="100%" stop-color="#FF985A"/></linearGradient><linearGradient id="cldC" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#DCE9FB"/></linearGradient></defs><circle class="anim-pulse" cx="62" cy="34" r="17" fill="url(#sunC)"/><path class="anim-float" d="M27 68h42a14 14 0 0 0 2-27.8A18 18 0 0 0 36 35a15 15 0 0 0-9 33Z" fill="url(#cldC)"/></svg>';
         }
         if (theme === "rainy") {
-          return '<svg viewBox="0 0 96 96" width="84" height="84"><defs><linearGradient id="cldR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F8FBFF"/><stop offset="100%" stop-color="#BDD8F2"/></linearGradient></defs><path class="anim-float" d="M25 56h46a13 13 0 0 0 2-25.8A17 17 0 0 0 39 24a14 14 0 0 0-14 32Z" fill="url(#cldR)"/><g stroke="#4B96D8" stroke-width="3.5" stroke-linecap="round"><line class="anim-rain" x1="34" y1="63" x2="31" y2="73"/><line class="anim-rain-2" x1="49" y1="65" x2="46" y2="75"/><line class="anim-rain-3" x1="63" y1="63" x2="60" y2="73"/></g></svg>';
+          return '<svg viewBox="0 0 96 96"><defs><linearGradient id="cldR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F8FBFF"/><stop offset="100%" stop-color="#BDD8F2"/></linearGradient></defs><path class="anim-float" d="M25 56h46a13 13 0 0 0 2-25.8A17 17 0 0 0 39 24a14 14 0 0 0-14 32Z" fill="url(#cldR)"/><g stroke="#4B96D8" stroke-width="3.5" stroke-linecap="round"><line class="anim-rain" x1="34" y1="63" x2="31" y2="73"/><line class="anim-rain-2" x1="49" y1="65" x2="46" y2="75"/><line class="anim-rain-3" x1="63" y1="63" x2="60" y2="73"/></g></svg>';
         }
         if (theme === "snowy") {
-          return '<svg viewBox="0 0 96 96" width="84" height="84"><defs><linearGradient id="cldS" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#D2E3FA"/></linearGradient></defs><path class="anim-float" d="M25 56h46a13 13 0 0 0 2-25.8A17 17 0 0 0 39 24a14 14 0 0 0-14 32Z" fill="url(#cldS)"/><g fill="#7BA6EA"><circle class="anim-rain" cx="34" cy="69" r="3.2"/><circle class="anim-rain-2" cx="48" cy="72" r="3.2"/><circle class="anim-rain-3" cx="62" cy="69" r="3.2"/></g></svg>';
+          return '<svg viewBox="0 0 96 96"><defs><linearGradient id="cldS" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#D2E3FA"/></linearGradient></defs><path class="anim-float" d="M25 56h46a13 13 0 0 0 2-25.8A17 17 0 0 0 39 24a14 14 0 0 0-14 32Z" fill="url(#cldS)"/><g fill="#7BA6EA"><circle class="anim-rain" cx="34" cy="69" r="3.2"/><circle class="anim-rain-2" cx="48" cy="72" r="3.2"/><circle class="anim-rain-3" cx="62" cy="69" r="3.2"/></g></svg>';
         }
-        return '<svg viewBox="0 0 96 96" width="84" height="84"><defs><linearGradient id="cldO1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E4EAF7"/><stop offset="100%" stop-color="#C2CEE8"/></linearGradient><linearGradient id="cldO2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#DCE4F5"/></linearGradient></defs><path d="M35 48h35a10 10 0 0 0 1-19.9A13 13 0 0 0 45 24a11 11 0 0 0-10 24Z" fill="url(#cldO1)"/><path class="anim-float" d="M22 68h46a14 14 0 0 0 2-27.8A18 18 0 0 0 35 35a15 15 0 0 0-13 33Z" fill="url(#cldO2)"/></svg>';
+        return '<svg viewBox="0 0 96 96"><defs><linearGradient id="cldO1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E4EAF7"/><stop offset="100%" stop-color="#C2CEE8"/></linearGradient><linearGradient id="cldO2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#DCE4F5"/></linearGradient></defs><path d="M35 48h35a10 10 0 0 0 1-19.9A13 13 0 0 0 45 24a11 11 0 0 0-10 24Z" fill="url(#cldO1)"/><path class="anim-float" d="M22 68h46a14 14 0 0 0 2-27.8A18 18 0 0 0 35 35a15 15 0 0 0-13 33Z" fill="url(#cldO2)"/></svg>';
+      }
+
+      /** 根据实际手机可视高度微调缩放，保证各尺寸手机尽量刚好一屏完整展示。 */
+      function fitToViewport() {
+        const page = document.getElementById("pageMain");
+        const shell = document.getElementById("viewportShell");
+        page.style.transform = "";
+        page.style.width = "";
+        page.style.minHeight = "";
+        shell.style.height = "";
+        document.body.classList.remove("fitted");
+
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        // 测量自然内容高度
+        page.style.minHeight = "auto";
+        const contentHeight = page.scrollHeight;
+
+        if (contentHeight <= vh) {
+          // 屏幕足够高：撑满一屏并均匀分布留白
+          page.style.minHeight = vh + "px";
+          document.body.classList.add("fitted");
+          return;
+        }
+
+        // 内容略超一屏：在可读范围内等比微缩放贴合屏幕（最低 0.80，避免文字过小）
+        const ratio = vh / contentHeight;
+        if (ratio >= 0.80) {
+          const baseWidth = Math.min(vw, 430);
+          page.style.width = baseWidth + "px";
+          page.style.transform = "scale(" + ratio.toFixed(4) + ")";
+          shell.style.height = vh + "px";
+          document.body.classList.add("fitted");
+        } else {
+          // 极端超长文案或极小窗口：保持正常字号并允许滚动，不裁切内容
+          page.style.minHeight = vh + "px";
+        }
       }
 
       function render(data) {
         const theme = detectTheme(data.wx, data.dw);
         document.body.setAttribute("data-theme", theme);
 
-        const name = (data.n || "你").trim();
-        document.title = name + "的每日早安天气";
-        document.getElementById("greetingTitle").textContent = "早安，亲爱的" + name;
+        const rawName = (data.n || "你").trim().replace(/[~～]+$/, "");
+        document.title = rawName + "的每日早安天气";
+        document.getElementById("greetingTitle").textContent = "早安，亲爱的" + rawName + " ~";
 
         const dateText = [data.d, data.w].filter(Boolean).join(" · ");
         document.getElementById("dateChip").textContent = dateText || "美好的一天";
@@ -842,6 +912,8 @@
           div.textContent = q.trim();
           quoteList.appendChild(div);
         });
+
+        requestAnimationFrame(fitToViewport);
       }
 
       // 飘心小彩蛋
@@ -872,12 +944,18 @@
         clickCount++;
       });
 
+      window.addEventListener("resize", fitToViewport);
+      window.addEventListener("orientationchange", function () {
+        setTimeout(fitToViewport, 120);
+      });
+
       const parsed = parsePayload();
       render(parsed.data);
 
       if (parsed.isDemo) {
         const demoBar = document.getElementById("demoBar");
         demoBar.classList.add("visible");
+        requestAnimationFrame(fitToViewport);
         document.getElementById("demoPills").addEventListener("click", function (e) {
           const btn = e.target.closest(".demo-pill");
           if (!btn) return;
