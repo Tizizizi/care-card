@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>羊了个羊</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh;
+      overflow: hidden; touch-action: none; overscroll-behavior: none;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      background: linear-gradient(175deg, #c8f7b0 0%, #98e67e 52%, #72d65e 100%);
+      color: #1e3a1e;
+    }
+    .wrap {
+      max-width: 430px; height: 100dvh; margin: 0 auto;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+      gap: 8px;
+    }
+    .topbar { display: flex; align-items: center; justify-content: space-between; }
+    .btn {
+      border: 1.5px solid rgba(30, 80, 30, 0.2); background: rgba(255,255,255,0.85);
+      color: #1f4d1f; border-radius: 12px; padding: 7px 12px; font-size: 13px; font-weight: 700;
+      cursor: pointer;
+    }
+    .title-pill {
+      background: rgba(255,255,255,0.86); padding: 6px 14px; border-radius: 999px;
+      font-size: 14px; font-weight: 800; color: #166534;
+      box-shadow: 0 4px 10px rgba(22, 101, 52, 0.12);
+    }
+    .board {
+      flex: 1; min-height: 0; position: relative;
+      border-radius: 22px; background: rgba(255,255,255,0.22);
+      border: 1.5px solid rgba(255,255,255,0.45);
+      overflow: hidden;
+    }
+    .tile {
+      position: absolute;
+      width: 48px; height: 54px;
+      border-radius: 11px;
+      background: #fffdf5;
+      border: 1.5px solid #cbd5c0;
+      box-shadow: 0 5px 0 #79a667, 0 7px 12px rgba(20, 60, 20, 0.18);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px;
+      cursor: pointer;
+      transition: transform 0.14s ease, filter 0.18s ease, opacity 0.18s ease;
+    }
+    .tile:active:not(.blocked) { transform: scale(0.92); }
+    .tile.blocked {
+      filter: brightness(0.58) saturate(0.75);
+      cursor: default;
+      box-shadow: 0 4px 0 #5b7f4d, 0 5px 8px rgba(0,0,0,0.16);
+    }
+    .hold-row {
+      min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .hold-tile {
+      width: 42px; height: 46px; border-radius: 10px;
+      background: #fffdf5; border: 1.5px solid #e5b869;
+      box-shadow: 0 4px 0 #b88437; display: flex; align-items: center; justify-content: center;
+      font-size: 22px; cursor: pointer;
+    }
+    .tray {
+      background: linear-gradient(180deg, #a1622e 0%, #7c471f 100%);
+      border: 3px solid #d99b52;
+      border-radius: 18px;
+      padding: 8px 6px;
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px;
+      box-shadow: 0 8px 20px rgba(68, 36, 12, 0.28), inset 0 2px 6px rgba(0,0,0,0.28);
+    }
+    .slot {
+      aspect-ratio: 0.88;
+      border-radius: 10px;
+      background: rgba(255, 245, 224, 0.16);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px;
+    }
+    .slot.filled {
+      background: #fffdf5;
+      box-shadow: 0 3px 0 #94a38a;
+      animation: popIn 0.18s ease;
+    }
+    @keyframes popIn {
+      from { transform: scale(0.75); }
+      to { transform: scale(1); }
+    }
+    .tools {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    }
+    .tool-btn {
+      border: none; border-radius: 14px; padding: 10px 6px;
+      background: linear-gradient(180deg, #38bdf8, #0284c7);
+      color: #fff; font-size: 13px; font-weight: 700;
+      box-shadow: 0 4px 0 #0369a1;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;
+    }
+    .tool-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #0369a1; }
+    .tool-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .badge {
+      background: #fb7185; color: #fff; border-radius: 999px;
+      padding: 1px 6px; font-size: 11px;
+    }
+    .overlay {
+      position: absolute; inset: 0;
+      background: rgba(20, 50, 20, 0.78); backdrop-filter: blur(8px);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      gap: 12px; text-align: center; color: #fff; padding: 20px; z-index: 999;
+    }
+    .overlay.show { display: flex; }
+    .overlay h2 { margin: 0; font-size: 25px; }
+    .overlay p { margin: 0; font-size: 14px; color: #dcfce7; }
+    .play-btn {
+      border: none; border-radius: 14px; padding: 11px 28px; font-size: 15px; font-weight: 700;
+      color: #14532d; background: linear-gradient(135deg, #fde047, #86efac); cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <button class="btn" id="backBtn" type="button">‹ 返回</button>
+      <div class="title-pill" id="levelPill">第 1 关 · 剩余 24 张</div>
+      <button class="btn" id="resetBtn" type="button">重开</button>
+    </div>
+
+    <div class="board" id="board">
+      <div class="overlay" id="overlay">
+        <h2 id="ovTitle">通关成功 🐑</h2>
+        <p id="ovSub">准备迎接第二关吧！</p>
+        <button class="play-btn" id="ovBtn" type="button">进入下一关</button>
+      </div>
+    </div>
+
+    <div class="hold-row" id="holdRow"></div>
+    <div class="tray" id="tray"></div>
+
+    <div class="tools">
+      <button class="tool-btn" id="btnOut" type="button">移出3张 <span class="badge" id="cntOut">2</span></button>
+      <button class="tool-btn" id="btnUndo" type="button">撤回 <span class="badge" id="cntUndo">2</span></button>
+      <button class="tool-btn" id="btnShuffle" type="button">洗牌 <span class="badge" id="cntShuffle">2</span></button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const ICONS = ["🍓", "🍉", "🍊", "🌽", "🥕", "🍀", "🔔", "🧁", "🎀", "🌙"];
+      const TILE_W = 48, TILE_H = 54;
+      const board = document.getElementById("board");
+      const trayEl = document.getElementById("tray");
+      const holdRow = document.getElementById("holdRow");
+      const levelPill = document.getElementById("levelPill");
+      const overlay = document.getElementById("overlay");
+      const ovTitle = document.getElementById("ovTitle");
+      const ovSub = document.getElementById("ovSub");
+      const ovBtn = document.getElementById("ovBtn");
+
+      let level = 1;
+      let tiles = [];
+      let tray = [];
+      let hold = [];
+      let history = [];
+      let tools = { out: 2, undo: 2, shuffle: 2 };
+      let ended = false;
+
+      function shuffleArr(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+        }
+        return arr;
+      }
+
+      function buildCoords(lv) {
+        const bw = Math.max(280, board.clientWidth);
+        const bh = Math.max(260, board.clientHeight);
+        const cx = bw / 2, cy = bh / 2;
+        const coords = [];
+
+        if (lv === 1) {
+          // 24 张（3 层热身关）
+          const layers = [
+            { z: 0, cols: 3, rows: 3, ox: 0, oy: 0 },
+            { z: 1, cols: 3, rows: 3, ox: 8, oy: -8 },
+            { z: 2, cols: 3, rows: 2, ox: -8, oy: 6 }
+          ];
+          layers.forEach(l => {
+            const sx = cx - ((l.cols - 1) * 56) / 2 + l.ox - TILE_W / 2;
+            const sy = cy - ((l.rows - 1) * 60) / 2 + l.oy - TILE_H / 2;
+            for (let r = 0; r < l.rows; r++) {
+              for (let c = 0; c < l.cols; c++) {
+                coords.push({ x: sx + c * 56, y: sy + r * 60, z: l.z });
+              }
+            }
+          });
+        } else {
+          // 66 张（第 2 关：4 层错位主堆 + 左右可抽副堆，可玩且能通关）
+          const mainLayers = [
+            { z: 0, cols: 4, rows: 4, dx: 54, dy: 58, ox: 0, oy: 0 },
+            { z: 1, cols: 4, rows: 3, dx: 54, dy: 58, ox: 0, oy: -4 },
+            { z: 2, cols: 3, rows: 4, dx: 54, dy: 58, ox: 0, oy: 0 },
+            { z: 3, cols: 3, rows: 3, dx: 54, dy: 58, ox: 0, oy: -2 },
+            { z: 4, cols: 3, rows: 2, dx: 54, dy: 58, ox: 0, oy: 0 }
+          ];
+          mainLayers.forEach(l => {
+            const sx = cx - ((l.cols - 1) * l.dx) / 2 + l.ox - TILE_W / 2;
+            const sy = cy - ((l.rows - 1) * l.dy) / 2 + l.oy - TILE_H / 2 - 14;
+            for (let r = 0; r < l.rows; r++) {
+              for (let c = 0; c < l.cols; c++) {
+                coords.push({ x: sx + c * l.dx, y: sy + r * l.dy, z: l.z });
+              }
+            }
+          });
+          // 下方左右各 6 张叠牌（错开露出，增加策略感）
+          const bottomY = Math.min(bh - TILE_H - 12, cy + 112);
+          for (let i = 0; i < 6; i++) {
+            coords.push({ x: Math.max(12, cx - 128) + i * 7, y: bottomY, z: 10 + i });
+            coords.push({ x: Math.min(bw - TILE_W - 12, cx + 80) - i * 7, y: bottomY, z: 10 + i });
+          }
+        }
+        // 保证 3 的倍数
+        while (coords.length % 3 !== 0) coords.pop();
+        return coords;
+      }
+
+      function initLevel(lv) {
+        level = lv;
+        ended = false;
+        tray = [];
+        hold = [];
+        history = [];
+        tools = { out: 2, undo: 2, shuffle: 2 };
+        overlay.classList.remove("show");
+
+        const coords = buildCoords(lv);
+        const typeCount = lv === 1 ? 4 : 9;
+        const types = [];
+        for (let i = 0; i < coords.length / 3; i++) {
+          const icon = ICONS[i % typeCount];
+          types.push(icon, icon, icon);
+        }
+        shuffleArr(types);
+        tiles = coords.map((pos, idx) => ({
+          id: idx + 1,
+          icon: types[idx],
+          x: pos.x,
+          y: pos.y,
+          z: pos.z,
+          removed: false
+        }));
+        renderAll();
+      }
+
+      function isBlocked(tile) {
+        return tiles.some(other =>
+          !other.removed &&
+          other.z > tile.z &&
+          Math.abs(other.x - tile.x) < TILE_W - 8 &&
+          Math.abs(other.y - tile.y) < TILE_H - 10
+        );
+      }
+
+      function pickTile(tile, fromHold) {
+        if (ended || tray.length >= 7) return;
+        if (fromHold) {
+          const idx = hold.findIndex(h => h.id === tile.id);
+          if (idx >= 0) hold.splice(idx, 1);
+          history.push({ tile, fromHold: true });
+        } else {
+          if (isBlocked(tile)) return;
+          tile.removed = true;
+          history.push({ tile, fromHold: false });
+        }
+
+        // 同类相邻插入
+        const sameIdx = tray.map(t => t.icon).lastIndexOf(tile.icon);
+        if (sameIdx >= 0) tray.splice(sameIdx + 1, 0, tile);
+        else tray.push(tile);
+
+        // 检查三消
+        const counts = {};
+        tray.forEach(t => { counts[t.icon] = (counts[t.icon] || 0) + 1; });
+        const matchedIcon = Object.keys(counts).find(k => counts[k] >= 3);
+        if (matchedIcon) {
+          let removedCnt = 0;
+          tray = tray.filter(t => {
+            if (t.icon === matchedIcon && removedCnt < 3) {
+              removedCnt++;
+              return false;
+            }
+            return true;
+          });
+          // 消除后不可再撤回被消除的牌
+          history = [];
+        }
+
+        renderAll();
+        checkEnd();
+      }
+
+      function checkEnd() {
+        const remain = tiles.filter(t => !t.removed).length + hold.length;
+        if (remain === 0 && tray.length === 0) {
+          ended = true;
+          if (level === 1) {
+            ovTitle.textContent = "第 1 关轻松通关 🎉";
+            ovSub.textContent = "手感火热，来挑战第 2 关吧！";
+            ovBtn.textContent = "进入第 2 关";
+          } else {
+            ovTitle.textContent = "恭喜加入羊群 🏆";
+            ovSub.textContent = "两关全部通关，太厉害啦！";
+            ovBtn.textContent = "再玩一局";
+          }
+          overlay.classList.add("show");
+          return;
+        }
+        if (tray.length >= 7) {
+          ended = true;
+          ovTitle.textContent = "卡槽满啦 🐑";
+          ovSub.textContent = "善用移出、撤回和洗牌道具试试~";
+          ovBtn.textContent = "重新本关";
+          overlay.classList.add("show");
+        }
+      }
+
+      function renderAll() {
+        // 移除旧牌节点（保留 overlay）
+        board.querySelectorAll(".tile").forEach(el => el.remove());
+        const activeTiles = tiles.filter(t => !t.removed).sort((a, b) => a.z - b.z);
+        activeTiles.forEach(t => {
+          const el = document.createElement("div");
+          const blocked = isBlocked(t);
+          el.className = "tile" + (blocked ? " blocked" : "");
+          el.style.left = t.x + "px";
+          el.style.top = t.y + "px";
+          el.style.zIndex = String(t.z + 1);
+          el.textContent = t.icon;
+          if (!blocked) {
+            el.addEventListener("click", () => pickTile(t, false));
+          }
+          board.appendChild(el);
+        });
+
+        // 临时托盘
+        holdRow.innerHTML = "";
+        hold.forEach(t => {
+          const el = document.createElement("div");
+          el.className = "hold-tile";
+          el.textContent = t.icon;
+          el.addEventListener("click", () => pickTile(t, true));
+          holdRow.appendChild(el);
+        });
+
+        // 7 格卡槽
+        trayEl.innerHTML = "";
+        for (let i = 0; i < 7; i++) {
+          const slot = document.createElement("div");
+          if (tray[i]) {
+            slot.className = "slot filled";
+            slot.textContent = tray[i].icon;
+          } else {
+            slot.className = "slot";
+          }
+          trayEl.appendChild(slot);
+        }
+
+        const leftCount = activeTiles.length + hold.length + tray.length;
+        levelPill.textContent = "第 " + level + " 关 · 剩余 " + leftCount + " 张";
+        document.getElementById("cntOut").textContent = tools.out;
+        document.getElementById("cntUndo").textContent = tools.undo;
+        document.getElementById("cntShuffle").textContent = tools.shuffle;
+        document.getElementById("btnOut").disabled = ended || tools.out <= 0 || tray.length === 0;
+        document.getElementById("btnUndo").disabled = ended || tools.undo <= 0 || history.length === 0;
+        document.getElementById("btnShuffle").disabled = ended || tools.shuffle <= 0 || activeTiles.length < 2;
+      }
+
+      document.getElementById("btnOut").addEventListener("click", () => {
+        if (ended || tools.out <= 0 || tray.length === 0) return;
+        const moveCnt = Math.min(3, tray.length);
+        const moved = tray.splice(0, moveCnt);
+        hold.push(...moved);
+        tools.out--;
+        history = [];
+        renderAll();
+      });
+
+      document.getElementById("btnUndo").addEventListener("click", () => {
+        if (ended || tools.undo <= 0 || history.length === 0) return;
+        const last = history.pop();
+        const idx = tray.findIndex(t => t.id === last.tile.id);
+        if (idx >= 0) tray.splice(idx, 1);
+        if (last.fromHold) hold.push(last.tile);
+        else last.tile.removed = false;
+        tools.undo--;
+        renderAll();
+      });
+
+      document.getElementById("btnShuffle").addEventListener("click", () => {
+        const active = tiles.filter(t => !t.removed);
+        if (ended || tools.shuffle <= 0 || active.length < 2) return;
+        const icons = shuffleArr(active.map(t => t.icon));
+        active.forEach((t, i) => { t.icon = icons[i]; });
+        tools.shuffle--;
+        renderAll();
+      });
+
+      ovBtn.addEventListener("click", () => {
+        if (tray.length >= 7) initLevel(level);
+        else if (level === 1) initLevel(2);
+        else initLevel(1);
+      });
+      document.getElementById("resetBtn").addEventListener("click", () => initLevel(1));
+      document.getElementById("backBtn").addEventListener("click", () => {
+        if (window.parent !== window) window.parent.postMessage({ type: "close-game" }, "*");
+        else window.location.href = "../index.html";
+      });
+
+      window.addEventListener("resize", () => initLevel(level));
+      initLevel(1);
+    })();
+  </script>
+</body>
+</html>
