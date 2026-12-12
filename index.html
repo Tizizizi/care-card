@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>每日早安天气</title>
+  <style>
+    :root {
+      --bg-1: #eef2f9;
+      --bg-2: #e6ecf7;
+      --bg-3: #f9eff4;
+      --accent: #6c7ee1;
+      --accent-soft: rgba(108, 126, 225, 0.13);
+      --accent-2: #e57da3;
+      --text-main: #252b3b;
+      --text-sub: #667085;
+      --text-muted: #939cb0;
+      --card-bg: rgba(255, 255, 255, 0.78);
+      --card-border: rgba(255, 255, 255, 0.92);
+      --shadow: 0 14px 36px rgba(45, 58, 92, 0.08);
+      --bar-grad: linear-gradient(90deg, #8ec5fc 0%, #c2a7f9 55%, #f5a3b7 100%);
+      --blob-1: rgba(142, 197, 252, 0.36);
+      --blob-2: rgba(245, 163, 183, 0.28);
+    }
+
+    body[data-theme="sunny"] {
+      --bg-1: #fff5e6;
+      --bg-2: #ffe8d2;
+      --bg-3: #ffeff3;
+      --accent: #e67e3c;
+      --accent-soft: rgba(230, 126, 60, 0.13);
+      --accent-2: #f06c88;
+      --bar-grad: linear-gradient(90deg, #ffd17a 0%, #ff9a62 55%, #f5728b 100%);
+      --blob-1: rgba(255, 198, 112, 0.42);
+      --blob-2: rgba(255, 162, 182, 0.30);
+    }
+
+    body[data-theme="cloudy"] {
+      --bg-1: #ebf5ff;
+      --bg-2: #f3f7ff;
+      --bg-3: #fff4ef;
+      --accent: #4c86e8;
+      --accent-soft: rgba(76, 134, 232, 0.13);
+      --accent-2: #f08aa5;
+      --bar-grad: linear-gradient(90deg, #82c8ff 0%, #99b8ff 55%, #f7a8be 100%);
+      --blob-1: rgba(130, 200, 255, 0.36);
+      --blob-2: rgba(255, 196, 178, 0.30);
+    }
+
+    body[data-theme="overcast"] {
+      --bg-1: #eef1f8;
+      --bg-2: #e5eaf5;
+      --bg-3: #f7eef4;
+      --accent: #6879c8;
+      --accent-soft: rgba(104, 121, 200, 0.13);
+      --accent-2: #d97ca2;
+      --bar-grad: linear-gradient(90deg, #9fb4d9 0%, #9aa4df 55%, #e2a2be 100%);
+      --blob-1: rgba(154, 174, 224, 0.35);
+      --blob-2: rgba(226, 162, 190, 0.28);
+    }
+
+    body[data-theme="rainy"] {
+      --bg-1: #e4f3f9;
+      --bg-2: #ddeaf7;
+      --bg-3: #eeeaf9;
+      --accent: #3c82b8;
+      --accent-soft: rgba(60, 130, 184, 0.13);
+      --accent-2: #7e7fd6;
+      --bar-grad: linear-gradient(90deg, #6ec3e8 0%, #6f9de8 55%, #9f93ea 100%);
+      --blob-1: rgba(110, 195, 232, 0.36);
+      --blob-2: rgba(159, 147, 234, 0.28);
+    }
+
+    body[data-theme="snowy"] {
+      --bg-1: #f0f6ff;
+      --bg-2: #e5effd;
+      --bg-3: #f5f2ff;
+      --accent: #5580d6;
+      --accent-soft: rgba(85, 128, 214, 0.13);
+      --accent-2: #8c8ce0;
+      --bar-grad: linear-gradient(90deg, #a6d5ff 0%, #8fb3f7 55%, #b8a8f5 100%);
+      --blob-1: rgba(166, 213, 255, 0.42);
+      --blob-2: rgba(196, 182, 250, 0.32);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--text-main);
+      background: linear-gradient(155deg, var(--bg-1) 0%, var(--bg-2) 52%, var(--bg-3) 100%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    /* 背景氛围光斑 */
+    .ambient {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(56px);
+      animation: floatBlob 12s ease-in-out infinite alternate;
+    }
+
+    .blob-1 {
+      width: 280px;
+      height: 280px;
+      top: -80px;
+      right: -70px;
+      background: var(--blob-1);
+    }
+
+    .blob-2 {
+      width: 240px;
+      height: 240px;
+      bottom: -60px;
+      left: -80px;
+      background: var(--blob-2);
+      animation-delay: -5s;
+    }
+
+    @keyframes floatBlob {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(-18px, 22px) scale(1.08); }
+    }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      max-width: 440px;
+      margin: 0 auto;
+      padding: max(22px, env(safe-area-inset-top)) 18px max(34px, env(safe-area-inset-bottom));
+    }
+
+    /* 演示模式切换条（仅无参数本地预览时显示） */
+    .demo-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 14px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .demo-bar.visible { display: flex; }
+
+    .demo-pills {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .demo-pill {
+      border: none;
+      background: rgba(100, 116, 139, 0.1);
+      color: var(--text-sub);
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .demo-pill.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* 顶部问候区 */
+    .hero {
+      padding: 4px 4px 16px;
+      animation: fadeUp 0.55s ease both;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      font-size: 12px;
+      color: var(--text-sub);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .greeting-sub {
+      font-size: 13px;
+      color: var(--accent);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+
+    .greeting-title {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+    }
+
+    /* 玻璃拟态卡片 */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      margin-bottom: 14px;
+      animation: fadeUp 0.6s ease both;
+    }
+
+    .card:nth-of-type(2) { animation-delay: 0.06s; }
+    .card:nth-of-type(3) { animation-delay: 0.12s; }
+    .card:nth-of-type(4) { animation-delay: 0.18s; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 主天气卡 */
+    .weather-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .temp-wrap {
+      display: flex;
+      align-items: flex-start;
+      line-height: 1;
+    }
+
+    .temp-num {
+      font-size: 62px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      background: linear-gradient(135deg, var(--text-main) 15%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .temp-unit {
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-top: 8px;
+      margin-left: 2px;
+    }
+
+    .weather-desc {
+      margin-top: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .weather-sub {
+      margin-top: 3px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .weather-icon {
+      width: 86px;
+      height: 86px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 温差条 */
+    .range-block {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+
+    .range-track {
+      position: relative;
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.18);
+      overflow: visible;
+    }
+
+    .range-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: var(--bar-grad);
+    }
+
+    .range-dot {
+      position: absolute;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid var(--accent);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+      transform: translate(-50%, -50%);
+      transition: left 0.4s ease;
+    }
+
+    .tags-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .tip-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), var(--accent-soft));
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text-main);
+    }
+
+    .tip-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-top: 7px;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+
+    /* 时光纪念卡片 */
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-label::before {
+      content: "";
+      width: 14px;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--accent-2);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .stats-grid.two-cols {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .stat-item {
+      padding: 14px 10px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      text-align: center;
+    }
+
+    .stat-item.birthday-today {
+      background: linear-gradient(135deg, #fff1f5, #ffe5ec);
+      border-color: #ffc2d4;
+    }
+
+    .stat-num {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-item.accent .stat-num { color: var(--accent-2); }
+
+    .stat-unit {
+      font-size: 11px;
+      font-weight: 500;
+      margin-left: 2px;
+      color: var(--text-muted);
+    }
+
+    .stat-label {
+      margin-top: 5px;
+      font-size: 11.5px;
+      color: var(--text-sub);
+    }
+
+    /* 暖心文案信笺 */
+    .quote-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .quote-item {
+      position: relative;
+      padding: 14px 16px 14px 18px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      font-size: 14.5px;
+      line-height: 1.75;
+      color: var(--text-main);
+    }
+
+    .quote-item::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 14px;
+      bottom: 14px;
+      width: 4px;
+      border-radius: 0 4px 4px 0;
+      background: linear-gradient(180deg, var(--accent), var(--accent-2));
+    }
+
+    .quote-item:nth-child(2)::before {
+      background: linear-gradient(180deg, var(--accent-2), #f6b092);
+    }
+
+    /* 底部交互彩蛋 */
+    .footer-action {
+      margin-top: 6px;
+      text-align: center;
+    }
+
+    .love-btn {
+      width: 100%;
+      border: none;
+      border-radius: 18px;
+      padding: 14px 20px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+      box-shadow: 0 10px 24px rgba(108, 126, 225, 0.26);
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.2s ease;
+    }
+
+    .love-btn:active {
+      transform: scale(0.97);
+    }
+
+    .footer-note {
+      margin-top: 12px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* 飘心粒子 */
+    .heart-particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 99;
+      font-size: 18px;
+      animation: riseHeart 1.5s ease-out forwards;
+    }
+
+    @keyframes riseHeart {
+      0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
+      20% { opacity: 1; }
+      100% { opacity: 0; transform: translate(var(--dx), -140px) scale(1.25); }
+    }
+
+    /* SVG 天气动效 */
+    .anim-float { animation: gentleFloat 4s ease-in-out infinite; }
+    .anim-pulse { animation: gentlePulse 3.6s ease-in-out infinite; transform-origin: center; }
+    .anim-rain { animation: rainDrop 1.4s linear infinite; }
+    .anim-rain-2 { animation: rainDrop 1.4s linear infinite 0.5s; }
+    .anim-rain-3 { animation: rainDrop 1.4s linear infinite 0.9s; }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    @keyframes gentlePulse {
+      0%, 100% { transform: scale(1); opacity: 0.95; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+
+    @keyframes rainDrop {
+      0% { transform: translateY(-3px); opacity: 0; }
+      30% { opacity: 1; }
+      100% { transform: translateY(9px); opacity: 0; }
+    }
+  </style>
+</head>
+<body data-theme="overcast">
+  <div class="ambient" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+  </div>
+
+  <main class="page">
+    <!-- 仅在本地无参数打开时出现的主题预览条 -->
+    <div class="demo-bar" id="demoBar">
+      <span>本地预览模式</span>
+      <div class="demo-pills" id="demoPills">
+        <button class="demo-pill" data-demo="sunny">晴</button>
+        <button class="demo-pill" data-demo="cloudy">多云</button>
+        <button class="demo-pill active" data-demo="overcast">阴</button>
+        <button class="demo-pill" data-demo="rainy">雨</button>
+        <button class="demo-pill" data-demo="snowy">雪</button>
+      </div>
+    </div>
+
+    <header class="hero">
+      <div class="meta-row">
+        <span class="chip" id="dateChip">2026年12月13日 · 星期日</span>
+        <span class="chip" id="cityChip">广东省 · 广州市</span>
+      </div>
+      <div class="greeting-sub">GOOD MORNING</div>
+      <h1 class="greeting-title" id="greetingTitle">早安，亲爱的你</h1>
+    </header>
+
+    <!-- 主天气卡 -->
+    <section class="card">
+      <div class="weather-top">
+        <div>
+          <div class="temp-wrap">
+            <span class="temp-num" id="tempNum">17</span>
+            <span class="temp-unit" id="tempUnit">°C</span>
+          </div>
+          <div class="weather-desc" id="weatherDesc">阴转多云</div>
+          <div class="weather-sub" id="weatherSub">当前实况 · 阴</div>
+        </div>
+        <div class="weather-icon" id="weatherIcon" aria-hidden="true"></div>
+      </div>
+
+      <div class="range-block" id="rangeBlock">
+        <div class="range-row">
+          <span id="lowTemp">13℃</span>
+          <div class="range-track">
+            <div class="range-fill"></div>
+            <div class="range-dot" id="rangeDot" style="left: 50%;"></div>
+          </div>
+          <span id="highTemp">21℃</span>
+        </div>
+      </div>
+
+      <div class="tags-row" id="tagsRow"></div>
+
+      <div class="tip-box">
+        <span class="tip-dot" aria-hidden="true"></span>
+        <span id="careTip">早晚有些凉意，记得带件薄外套~</span>
+      </div>
+    </section>
+
+    <!-- 时光纪念卡 -->
+    <section class="card">
+      <div class="section-label">时光纪念</div>
+      <div class="stats-grid" id="statsGrid"></div>
+    </section>
+
+    <!-- 每日暖语 -->
+    <section class="card">
+      <div class="section-label">今日份暖语</div>
+      <div class="quote-list" id="quoteList"></div>
+    </section>
+
+    <!-- 互动彩蛋 -->
+    <div class="footer-action">
+      <button class="love-btn" id="loveBtn" type="button">收下今日份早安 ♥</button>
+      <div class="footer-note">CareUEveryDay · 愿你每天都被温柔以待</div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const DEMO_DATA = {
+        n: "唐阿秋",
+        d: "2026年12月13日",
+        w: "星期日",
+        p: "广东省",
+        c: "广州市",
+        wx: "阴",
+        dw: "阴转多云",
+        t: "17",
+        lo: "13",
+        hi: "21",
+        wd: "东北风≤3级",
+        hm: "65%",
+        tip: "早晚有些凉意，记得带件薄外套~",
+        bd: 201,
+        kn: 1256,
+        lv: 1078,
+        q1: "游乐园那个可以骑在上面，一边听着音乐，一边可以旋转的叫什么啊？木马mua。",
+        q2: "对我来说，世界上最远的距离不是天涯海角，而是我在你面前，你却不知道我有多爱你。"
+      };
+
+      const DEMO_WEATHER_PRESETS = {
+        sunny: { wx: "晴", dw: "晴", t: "24", lo: "17", hi: "26", wd: "东南风≤3级", hm: "52%", tip: "阳光正好，愿你今天元气满满~" },
+        cloudy: { wx: "多云", dw: "多云转晴", t: "21", lo: "15", hi: "24", wd: "东风3级", hm: "58%", tip: "早晚有些凉意，记得带件薄外套~" },
+        overcast: { wx: "阴", dw: "阴转多云", t: "17", lo: "13", hi: "21", wd: "东北风≤3级", hm: "65%", tip: "早晚有些凉意，记得带件薄外套~" },
+        rainy: { wx: "小雨", dw: "小雨转中雨", t: "15", lo: "12", hi: "18", wd: "北风4级", hm: "86%", tip: "今天有雨，出门别忘带伞哦~" },
+        snowy: { wx: "小雪", dw: "小雪转阴", t: "-1", lo: "-5", hi: "2", wd: "西北风4级", hm: "70%", tip: "今天有雨雪，注意保暖和防滑哦~" }
+      };
+
+      function decodeBase64Url(input) {
+        const base64 = input.replace(/-/g, "+").replace(/_/g, "/");
+        const pad = base64.length % 4 === 0 ? "" : "=".repeat(4 - (base64.length % 4));
+        const binary = atob(base64 + pad);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        if (typeof TextDecoder !== "undefined") {
+          return new TextDecoder("utf-8").decode(bytes);
+        }
+        return decodeURIComponent(escape(binary));
+      }
+
+      function parsePayload() {
+        const hash = window.location.hash || "";
+        const match = hash.match(/d=([A-Za-z0-9\-_]+)/);
+        if (!match) {
+          return { data: Object.assign({}, DEMO_DATA), isDemo: true };
+        }
+        try {
+          const parsed = JSON.parse(decodeBase64Url(match[1]));
+          return { data: parsed, isDemo: false };
+        } catch (e) {
+          return { data: Object.assign({}, DEMO_DATA), isDemo: true };
+        }
+      }
+
+      function detectTheme(wx, dw) {
+        const text = (wx || "") + " " + (dw || "");
+        if (text.includes("雪") || text.includes("冰雹")) return "snowy";
+        if (text.includes("雨") || text.includes("雷")) return "rainy";
+        if (text.includes("晴") && !text.includes("阴") && !text.includes("云")) return "sunny";
+        if (text.includes("多云") || text.includes("晴")) return "cloudy";
+        return "overcast";
+      }
+
+      function weatherSvg(theme) {
+        if (theme === "sunny") {
+          return '<svg viewBox="0 0 96 96" width="84" height="84"><defs><linearGradient id="sunG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFE082"/><stop offset="100%" stop-color="#FF8A50"/></linearGradient></defs><circle class="anim-pulse" cx="48" cy="48" r="24" fill="url(#sunG)"/><g stroke="#FFB74D" stroke-width="4" stroke-linecap="round" opacity="0.85"><line x1="48" y1="10" x2="48" y2="17"/><line x1="48" y1="79" x2="48" y2="86"/><line x1="10" y1="48" x2="17" y2="48"/><line x1="79" y1="48" x2="86" y2="48"/><line x1="21" y1="21" x2="26" y2="26"/><line x1="70" y1="70" x2="75" y2="75"/><line x1="75" y1="21" x2="70" y2="26"/><line x1="26" y1="70" x2="21" y2="75"/></g></svg>';
+        }
+        if (theme === "cloudy") {
+          return '<svg viewBox="0 0 96 96" width="84" height="84"><defs><linearGradient id="sunC" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFE082"/><stop offset="100%" stop-color="#FF985A"/></linearGradient><linearGradient id="cldC" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#DCE9FB"/></linearGradient></defs><circle class="anim-pulse" cx="62" cy="34" r="17" fill="url(#sunC)"/><path class="anim-float" d="M27 68h42a14 14 0 0 0 2-27.8A18 18 0 0 0 36 35a15 15 0 0 0-9 33Z" fill="url(#cldC)"/></svg>';
+        }
+        if (theme === "rainy") {
+          return '<svg viewBox="0 0 96 96" width="84" height="84"><defs><linearGradient id="cldR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F8FBFF"/><stop offset="100%" stop-color="#BDD8F2"/></linearGradient></defs><path class="anim-float" d="M25 56h46a13 13 0 0 0 2-25.8A17 17 0 0 0 39 24a14 14 0 0 0-14 32Z" fill="url(#cldR)"/><g stroke="#4B96D8" stroke-width="3.5" stroke-linecap="round"><line class="anim-rain" x1="34" y1="63" x2="31" y2="73"/><line class="anim-rain-2" x1="49" y1="65" x2="46" y2="75"/><line class="anim-rain-3" x1="63" y1="63" x2="60" y2="73"/></g></svg>';
+        }
+        if (theme === "snowy") {
+          return '<svg viewBox="0 0 96 96" width="84" height="84"><defs><linearGradient id="cldS" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#D2E3FA"/></linearGradient></defs><path class="anim-float" d="M25 56h46a13 13 0 0 0 2-25.8A17 17 0 0 0 39 24a14 14 0 0 0-14 32Z" fill="url(#cldS)"/><g fill="#7BA6EA"><circle class="anim-rain" cx="34" cy="69" r="3.2"/><circle class="anim-rain-2" cx="48" cy="72" r="3.2"/><circle class="anim-rain-3" cx="62" cy="69" r="3.2"/></g></svg>';
+        }
+        return '<svg viewBox="0 0 96 96" width="84" height="84"><defs><linearGradient id="cldO1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E4EAF7"/><stop offset="100%" stop-color="#C2CEE8"/></linearGradient><linearGradient id="cldO2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#DCE4F5"/></linearGradient></defs><path d="M35 48h35a10 10 0 0 0 1-19.9A13 13 0 0 0 45 24a11 11 0 0 0-10 24Z" fill="url(#cldO1)"/><path class="anim-float" d="M22 68h46a14 14 0 0 0 2-27.8A18 18 0 0 0 35 35a15 15 0 0 0-13 33Z" fill="url(#cldO2)"/></svg>';
+      }
+
+      function render(data) {
+        const theme = detectTheme(data.wx, data.dw);
+        document.body.setAttribute("data-theme", theme);
+
+        const name = (data.n || "你").trim();
+        document.title = name + "的每日早安天气";
+        document.getElementById("greetingTitle").textContent = "早安，亲爱的" + name;
+
+        const dateText = [data.d, data.w].filter(Boolean).join(" · ");
+        document.getElementById("dateChip").textContent = dateText || "美好的一天";
+
+        const loc = data.p && data.c && data.p !== data.c
+          ? data.p + " · " + data.c
+          : (data.c || data.p || "所在地");
+        document.getElementById("cityChip").textContent = loc;
+
+        const liveTemp = data.t && data.t !== "暂不可用" ? data.t : "--";
+        document.getElementById("tempNum").textContent = liveTemp;
+        document.getElementById("tempUnit").style.display = liveTemp === "--" ? "none" : "inline";
+        document.getElementById("weatherDesc").textContent = data.dw || data.wx || "天气暂不可用";
+        document.getElementById("weatherSub").textContent = data.wx && data.wx !== "暂不可用"
+          ? "当前实况 · " + data.wx
+          : "实时天气加载中";
+        document.getElementById("weatherIcon").innerHTML = weatherSvg(theme);
+
+        // 温度区间条
+        const loNum = parseInt(data.lo, 10);
+        const hiNum = parseInt(data.hi, 10);
+        const curNum = parseInt(data.t, 10);
+        const rangeBlock = document.getElementById("rangeBlock");
+        if (!isNaN(loNum) && !isNaN(hiNum)) {
+          rangeBlock.style.display = "block";
+          document.getElementById("lowTemp").textContent = loNum + "℃";
+          document.getElementById("highTemp").textContent = hiNum + "℃";
+          let pct = 50;
+          if (!isNaN(curNum) && hiNum > loNum) {
+            pct = Math.max(8, Math.min(92, ((curNum - loNum) / (hiNum - loNum)) * 100));
+          }
+          document.getElementById("rangeDot").style.left = pct + "%";
+        } else {
+          rangeBlock.style.display = "none";
+        }
+
+        // 风力湿度胶囊
+        const tagsRow = document.getElementById("tagsRow");
+        tagsRow.innerHTML = "";
+        const tags = [];
+        if (data.wd) tags.push("风力 " + data.wd);
+        if (data.hm) tags.push("湿度 " + data.hm);
+        tags.forEach(function (text) {
+          const span = document.createElement("span");
+          span.className = "tag";
+          span.textContent = text;
+          tagsRow.appendChild(span);
+        });
+        tagsRow.style.display = tags.length ? "flex" : "none";
+
+        document.getElementById("careTip").textContent = data.tip || "今天也要好好照顾自己呀~";
+
+        // 时光纪念卡片
+        const statsGrid = document.getElementById("statsGrid");
+        statsGrid.innerHTML = "";
+        const items = [];
+        if (typeof data.bd === "number") {
+          items.push({
+            num: data.bd === 0 ? "今天" : String(data.bd),
+            unit: data.bd === 0 ? "" : "天",
+            label: data.bd === 0 ? "🎂 生日快乐" : "距离下次生日",
+            cls: data.bd === 0 ? "birthday-today accent" : ""
+          });
+        }
+        if (typeof data.kn === "number") {
+          items.push({
+            num: String(data.kn),
+            unit: "天",
+            label: "已经相识",
+            cls: ""
+          });
+        }
+        if (typeof data.lv === "number" && data.lv > 0 && data.lv !== data.kn) {
+          items.push({
+            num: String(data.lv),
+            unit: "天",
+            label: "已经在一起",
+            cls: "accent"
+          });
+        }
+        statsGrid.className = items.length <= 2 ? "stats-grid two-cols" : "stats-grid";
+        items.forEach(function (item) {
+          const box = document.createElement("div");
+          box.className = "stat-item " + item.cls;
+          const numEl = document.createElement("div");
+          numEl.className = "stat-num";
+          numEl.textContent = item.num;
+          if (item.unit) {
+            const u = document.createElement("span");
+            u.className = "stat-unit";
+            u.textContent = item.unit;
+            numEl.appendChild(u);
+          }
+          const lbl = document.createElement("div");
+          lbl.className = "stat-label";
+          lbl.textContent = item.label;
+          box.appendChild(numEl);
+          box.appendChild(lbl);
+          statsGrid.appendChild(box);
+        });
+
+        // 每日暖语
+        const quoteList = document.getElementById("quoteList");
+        quoteList.innerHTML = "";
+        [data.q1, data.q2].filter(function (q) { return q && q.trim(); }).forEach(function (q) {
+          const div = document.createElement("div");
+          div.className = "quote-item";
+          div.textContent = q.trim();
+          quoteList.appendChild(div);
+        });
+      }
+
+      // 飘心小彩蛋
+      const replies = [
+        "已签收今日份关心 ✨",
+        "今天也要元气满满呀 ♥",
+        "愿你此刻嘴角上扬 ~",
+        "新的一天，万事顺意 ✨"
+      ];
+      let clickCount = 0;
+      document.getElementById("loveBtn").addEventListener("click", function (e) {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + 8;
+        const icons = ["♥", "✨", "✿", "♥"];
+        for (let i = 0; i < 8; i++) {
+          const p = document.createElement("span");
+          p.className = "heart-particle";
+          p.textContent = icons[i % icons.length];
+          p.style.left = (cx + (Math.random() - 0.5) * 140) + "px";
+          p.style.top = (cy + (Math.random() - 0.5) * 16) + "px";
+          p.style.color = i % 2 === 0 ? "var(--accent-2)" : "var(--accent)";
+          p.style.setProperty("--dx", ((Math.random() - 0.5) * 90) + "px");
+          document.body.appendChild(p);
+          setTimeout(function () { p.remove(); }, 1550);
+        }
+        e.currentTarget.textContent = replies[clickCount % replies.length];
+        clickCount++;
+      });
+
+      const parsed = parsePayload();
+      render(parsed.data);
+
+      if (parsed.isDemo) {
+        const demoBar = document.getElementById("demoBar");
+        demoBar.classList.add("visible");
+        document.getElementById("demoPills").addEventListener("click", function (e) {
+          const btn = e.target.closest(".demo-pill");
+          if (!btn) return;
+          const preset = DEMO_WEATHER_PRESETS[btn.dataset.demo];
+          if (!preset) return;
+          document.querySelectorAll(".demo-pill").forEach(function (el) { el.classList.remove("active"); });
+          btn.classList.add("active");
+          render(Object.assign({}, DEMO_DATA, preset));
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
