@@ -43,19 +43,43 @@
       box-shadow: 0 14px 36px rgba(0,0,0,0.45);
       display: block;
     }
-    .pad {
-      display: grid;
-      grid-template-columns: repeat(3, 62px);
-      grid-template-rows: repeat(2, 48px);
-      gap: 8px; justify-content: center;
+    /* 居中单拇指摇杆圆盘 */
+    .joy-wrap {
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      padding: 2px 0;
     }
-    .d-btn {
-      border-radius: 14px; border: 1px solid rgba(255,255,255,0.18);
-      background: rgba(255,255,255,0.11); color: #fff; font-size: 19px; font-weight: 700;
-      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    .joy-base {
+      position: relative;
+      width: 134px; height: 134px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 50%, rgba(103, 232, 249, 0.08) 0%, rgba(103, 232, 249, 0.18) 100%);
+      border: 2px solid rgba(103, 232, 249, 0.38);
+      box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.42), 0 8px 20px rgba(0, 0, 0, 0.25);
+      touch-action: none;
     }
-    .d-btn:active { background: rgba(103, 232, 249, 0.35); transform: scale(0.94); }
-    .empty { visibility: hidden; }
+    .joy-arrow {
+      position: absolute; font-size: 12px; color: rgba(255,255,255,0.34);
+      font-weight: 700; pointer-events: none; transition: color 0.1s ease;
+    }
+    .joy-arrow.active { color: #67e8f9; }
+    .joy-up    { top: 7px; left: 50%; transform: translateX(-50%); }
+    .joy-down  { bottom: 7px; left: 50%; transform: translateX(-50%); }
+    .joy-left  { left: 9px; top: 50%; transform: translateY(-50%); }
+    .joy-right { right: 9px; top: 50%; transform: translateY(-50%); }
+    .joy-knob {
+      position: absolute; left: 50%; top: 50%;
+      width: 54px; height: 54px;
+      margin-left: -27px; margin-top: -27px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #a5f3fc, #06b6d4);
+      border: 2px solid rgba(255,255,255,0.8);
+      box-shadow: 0 6px 18px rgba(6, 182, 212, 0.45);
+      pointer-events: none;
+      transition: transform 0.08s ease-out;
+    }
+    .joy-knob.dragging { transition: none; }
+    .joy-tip { font-size: 11px; color: #94a3b8; }
+
     .overlay {
       position: absolute; inset: 0; border-radius: 18px;
       background: rgba(8, 15, 32, 0.8); backdrop-filter: blur(8px);
@@ -88,18 +112,20 @@
       <canvas id="canvas"></canvas>
       <div class="overlay" id="overlay">
         <h2 id="ovTitle">霓虹贪吃蛇</h2>
-        <p id="ovSub">滑动屏幕或点下方方向键控制小蛇吃果子~</p>
+        <p id="ovSub">单拇指推动下方圆盘控制方向，轻松吃果子~</p>
         <button class="play-btn" id="ovBtn" type="button">开始游戏</button>
       </div>
     </div>
 
-    <div class="pad">
-      <div class="empty"></div>
-      <button class="d-btn" data-dir="0" type="button">▲</button>
-      <div class="empty"></div>
-      <button class="d-btn" data-dir="3" type="button">◀</button>
-      <button class="d-btn" data-dir="2" type="button">▼</button>
-      <button class="d-btn" data-dir="1" type="button">▶</button>
+    <div class="joy-wrap">
+      <div class="joy-base" id="joyBase">
+        <span class="joy-arrow joy-up" id="ar0">▲</span>
+        <span class="joy-arrow joy-right" id="ar1">▶</span>
+        <span class="joy-arrow joy-down" id="ar2">▼</span>
+        <span class="joy-arrow joy-left" id="ar3">◀</span>
+        <div class="joy-knob" id="joyKnob"></div>
+      </div>
+      <div class="joy-tip">单拇指推动圆盘或滑动棋盘转向</div>
     </div>
   </div>
 
@@ -151,17 +177,19 @@
         }
         if (!free.length) return;
         const pick = free[Math.floor(Math.random() * free.length)];
-        food = { x: pick.x, y: pick.y, gold: Math.random() < 0.16 };
+        food = { x: pick.x, y: pick.y, gold: Math.random() < 0.18 };
       }
 
       function setDir(d) {
+        if (d < 0) return;
         if ((d + 2) % 4 !== dir) nextDir = d;
       }
 
       function schedule() {
         clearTimeout(timer);
         if (!running) return;
-        const speed = Math.max(78, 165 - Math.floor(score / 20) * 6);
+        // 放慢节奏：初始 260ms/格，每 30 分温和加快 8ms，最快 140ms/格
+        const speed = Math.max(140, 260 - Math.floor(score / 30) * 8);
         timer = setTimeout(tick, speed);
       }
 
@@ -208,7 +236,6 @@
           ctx.beginPath(); ctx.moveTo(0, i * cell); ctx.lineTo(px, i * cell); ctx.stroke();
         }
 
-        // 果子
         const fx = food.x * cell + cell / 2;
         const fy = food.y * cell + cell / 2;
         ctx.save();
@@ -220,7 +247,6 @@
         ctx.fill();
         ctx.restore();
 
-        // 蛇身
         for (let i = snake.length - 1; i >= 0; i--) {
           const s = snake[i];
           const ratio = 1 - (i / Math.max(1, snake.length)) * 0.45;
@@ -262,13 +288,65 @@
         schedule();
       }
 
-      document.querySelectorAll(".d-btn").forEach(btn => {
-        btn.addEventListener("pointerdown", (e) => {
-          e.preventDefault();
-          setDir(parseInt(btn.dataset.dir, 10));
-        });
+      // ================= 单拇指圆形摇杆盘 =================
+      const joyBase = document.getElementById("joyBase");
+      const joyKnob = document.getElementById("joyKnob");
+      const arrows = [0, 1, 2, 3].map(i => document.getElementById("ar" + i));
+      let joyPointerId = null;
+
+      function highlightArrow(d) {
+        arrows.forEach((el, idx) => el.classList.toggle("active", idx === d));
+      }
+
+      function updateJoy(clientX, clientY) {
+        const rect = joyBase.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const maxR = rect.width * 0.31;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        joyKnob.style.transform = "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px)";
+        if (dist < 14) {
+          highlightArrow(-1);
+          return;
+        }
+        const chosen = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
+        setDir(chosen);
+        highlightArrow(chosen);
+      }
+
+      function resetJoy() {
+        joyPointerId = null;
+        joyKnob.classList.remove("dragging");
+        joyKnob.style.transform = "translate(0px, 0px)";
+        highlightArrow(-1);
+      }
+
+      joyBase.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        joyPointerId = e.pointerId;
+        if (joyBase.setPointerCapture) joyBase.setPointerCapture(e.pointerId);
+        joyKnob.classList.add("dragging");
+        updateJoy(e.clientX, e.clientY);
+      });
+      joyBase.addEventListener("pointermove", (e) => {
+        if (e.pointerId !== joyPointerId) return;
+        e.preventDefault();
+        updateJoy(e.clientX, e.clientY);
+      });
+      joyBase.addEventListener("pointerup", (e) => {
+        if (e.pointerId === joyPointerId) resetJoy();
+      });
+      joyBase.addEventListener("pointercancel", (e) => {
+        if (e.pointerId === joyPointerId) resetJoy();
       });
 
+      // 棋盘滑动依然保留
       let sx = 0, sy = 0;
       canvas.addEventListener("touchstart", (e) => {
         sx = e.touches[0].clientX; sy = e.touches[0].clientY;
